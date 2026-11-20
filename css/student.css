@@ -1,0 +1,47 @@
+/* Feedback from a student (2026-11): bigger lessons on large screens,
+   stops trained enough today, success after correction, steps on facts. */
+
+/* ---------- bigger and responsive: lessons, tests, mock exams ---------- */
+/* Tablets: the column uses the screen instead of a phone's width. */
+@media (min-width: 600px) {
+  #app.screen-lesson, #app.screen-skim, #app.screen-exam { max-width: min(760px, 100%); }
+  .screen-lesson .feedback, .screen-skim .feedback, .screen-exam .feedback { max-width: min(760px, 100%); }
+}
+/* Laptops and large screens: everything in rem grows with the window. */
+@media (min-width: 900px) {
+  html:has(#app.screen-lesson, #app.screen-skim, #app.screen-exam) { font-size: clamp(17px, 0.55vw + 11px, 21px); }
+  #app.screen-lesson, #app.screen-skim, #app.screen-exam { max-width: 900px; }
+  .screen-lesson .feedback, .screen-skim .feedback, .screen-exam .feedback { max-width: 900px; padding: 20px 28px calc(20px + env(safe-area-inset-bottom)); }
+  .screen-lesson .lesson-body, .screen-skim .lesson-body, .screen-exam .lesson-body { padding: 16px 32px 24px; }
+  .screen-lesson .lesson-foot, .screen-skim .lesson-foot, .screen-exam .lesson-foot { padding: 12px 32px calc(16px + env(safe-area-inset-bottom)); }
+  /* The keypad and buttons stay a comfortable width, centred. */
+  .lesson-foot > :not(.small) { width: 100%; max-width: 720px; align-self: center; }
+  .lesson-foot > .small { align-self: center; }
+  .prompt { font-size: 1.45rem; }
+  .key { min-height: 3.1rem; font-size: 1.4rem; }
+  .keypad { gap: 9px; }
+  .mi-display { min-height: 4rem; font-size: 1.7rem; }
+  .step-line { font-size: 1.5rem; }
+  .step-line.first { font-size: 1.6rem; }
+  .steps-history { max-height: 48vh; }
+  .fact-q { font-size: 3.2rem; }
+  .choice { min-height: 4.4rem; font-size: 1.35rem; }
+}
+
+/* ---------- trained enough today (js/engine/learner.js DAILY_DOSE) ---------- */
+.node-wrap.tired-1 { opacity: .78; }
+.node-wrap.tired-2 { opacity: .58; filter: grayscale(.5); }
+.node-wrap.tired-3 { opacity: .42; filter: grayscale(.85); }
+.node-wrap[class*="tired-"]:hover, .node-wrap[class*="tired-"]:focus-within { opacity: 1; filter: none; }
+.tired-note { background: #eef0ff; }
+
+/* ---------- right after correcting a wrong line ---------- */
+.fb-corrected { margin: 4px 0 10px; font-weight: 700; color: var(--green-dark); }
+
+/* ---------- steps and hint on a fast fact (23², 47 + 38) ---------- */
+.fact-tools { justify-content: center; gap: 8px; flex-wrap: wrap; }
+.fact-hint:empty { display: none; }
+.fact-hint .fact-strategy { margin: 8px auto 0; max-width: 520px; }
+.fact-blank { display: inline-grid; place-items: center; min-width: 1.6em; color: var(--muted); border-bottom: 3px dashed var(--line); }
+.fact-steps { margin-top: 12px; }
+.fact-footer { display: flex; flex-direction: column; gap: 10px; }

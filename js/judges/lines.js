@@ -195,6 +195,8 @@ export class LinesRun {
     const level = this.item.level;
     return {
       correct,
+      // Every wrong line or choice was corrected by the student alone.
+      corrected: !correct && this.mistakes > 0 && !this.revealed && !this.followed,
       rules: this.rules,
       ambiguous: this.ambiguous,
       diag: this.diag,

@@ -48,6 +48,16 @@ const IMPLICIT_GROWTH = 1.5;
 export const SOLID_DAYS = 60;
 const MAX_INTERVAL = 120;
 
+// Enough for today: after this many answers on a skill in one day, its
+// stop on the map fades one step more (three steps), and « Continuer »
+// prefers another branch. The skill stays open.
+export const DAILY_DOSE = [10, 20, 30];
+
+// Answers given today on a skill.
+export const todayCount = (st, t = now()) => (st?.today?.day === dayKey(t) ? st.today.n : 0);
+// 0 (fresh) to 3 (well trained today).
+export const tiredLevel = (st, t = now()) => DAILY_DOSE.filter((n) => todayCount(st, t) >= n).length;
+
 // Anchored in long-term memory (see the head of this file).
 export const isSolid = (st) => !!st?.mastered && (st.interval || 0) >= SOLID_DAYS;
 
@@ -146,6 +156,11 @@ export function recordAnswer(profile, a) {
   st.attempts += 1;
   if (a.correct) st.correct += 1;
   st.lastSeen = t;
+  // The daily dose: direct answers only (indirect credit has level 0).
+  if (a.level >= 1 && a.kind !== 'exam') {
+    const day = dayKey(t);
+    st.today = st.today?.day === day ? { day, n: st.today.n + 1 } : { day, n: 1 };
+  }
   if (a.solo && a.correct && a.level >= 5) st.solo = true;
 
   // An exam answer (kind 'exam', spec §10.2) updates the mastery, not the level.
@@ -400,16 +415,28 @@ export function nextFocus(profile, { unit = null } = {}) {
   if (!pool.length) return null;
   const heads = branchHeads(pool);
   if (unit && heads[unit]) return heads[unit].id;
+  // A branch whose next skill had its dose today gives way to another one
+  // when there is one (DAILY_DOSE); otherwise it goes on as before.
+  const tired = (u) => tiredLevel(profile.skills[heads[u].id]) > 0;
+  const fresh = (u) => heads[u] && !tired(u);
+  const anyFresh = Object.keys(heads).some(fresh);
   const path = pathState(profile);
-  if (path.pinned && heads[path.pinned]) return heads[path.pinned].id;
+  if (path.pinned && heads[path.pinned] && (!anyFresh || fresh(path.pinned))) return heads[path.pinned].id;
   const active = activeBranches(profile);
-  if (active.length < MAX_BRANCHES) {
-    const fresh = newBranchSkill(profile, { pool, active });
-    if (fresh) return fresh;
+  if (active.length < MAX_BRANCHES || (anyFresh && !active.some(fresh))) {
+    const restPool = anyFresh ? pool.filter((s) => !tired(s.unit)) : pool;
+    const branch = newBranchSkill(profile, { pool: restPool, active });
+    if (branch) return branch;
+    if (anyFresh && !active.some(fresh)) return restPool[0].id;
   }
   if (!active.length) return pool[0].id;
-  // Rotate: the active branch after the one of the last lesson.
+  // Rotate: the active branch after the one of the last lesson, skipping
+  // the branches trained enough today when another one is fresh.
   const i = active.indexOf(path.last);
+  for (let k = 1; k <= active.length; k++) {
+    const u = active[(i + k) % active.length];
+    if (!anyFresh || fresh(u) || !active.some(fresh)) return heads[u].id;
+  }
   return heads[active[(i + 1) % active.length]].id;
 }
 
@@ -485,12 +512,15 @@ export function applyPlacement(profile, boundary) {
   profile.placement = { ...(profile.placement || {}), done: true, boundary, at: now() };
 }
 
-// The placement of one unit (« Je connais déjà ce module », and the
+// The placement of one unit (its entry test, and the
 // university years): its skills before the boundary, in the unit's
 // topological order, count as known. They open the skills that depend on
 // them even if a prerequisite from another unit is not worked yet.
-export function applyUnitPlacement(profile, unitId, boundary) {
-  unitPath(unitId).forEach((s, i) => { if (i < boundary) markKnown(profile, s.id, i); });
+// order: the skills searched (default: the unit's path); a module's entry
+// test puts the missing prerequisites from other units first.
+export function applyUnitPlacement(profile, unitId, boundary, order = unitPath(unitId).map((s) => s.id)) {
+  order.forEach((id, i) => { if (i < boundary) markKnown(profile, id, i); });
   const pl = (profile.placement ||= { done: true });
-  (pl.units ||= {})[unitId] = { boundary, at: now() };
+  // Stored: how many of the unit's own skills are known.
+  (pl.units ||= {})[unitId] = { boundary: order.slice(0, boundary).filter((id) => SKILL_BY_ID[id].unit === unitId).length, at: now() };
 }

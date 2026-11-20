@@ -154,6 +154,7 @@ export function lessonScreen(root, args, app) {
     const res = lesson.answer(item, {
       correct: outcome.correct, rtSec, rules: outcome.rules || [], ambiguous: outcome.ambiguous || 1, ops: outcome.ops,
       hintsUsed: outcome.hintsUsed || 0, subgoals: outcome.subgoals || [], solo: !!outcome.solo,
+      corrected: !!outcome.corrected, untimed: !!outcome.untimed,
     });
     app.save();
     setProgress();
@@ -161,25 +162,29 @@ export function lessonScreen(root, args, app) {
     if (res.events.some((e) => e.type === 'levelUp' || e.type === 'mastered')) setTimeout(() => play('level'), 300);
     const notes = eventNotes(res.events);
     const wrong = !outcome.correct;
+    // Right after correcting a wrong line alone: green, with the theory.
+    const corrected = !wrong && !!outcome.corrected;
     // Fast series: a right fact moves straight on, no panel to dismiss.
     // Events (level up…) are still shown in the end-of-lesson summary.
-    if (!wrong && item.type === 'fact') {
+    // A fact written in steps shows its panel, as a worked item.
+    if (!wrong && item.type === 'fact' && !outcome.untimed && !corrected) {
       canContinue = false;
       body.classList.add('flash-good');
       setTimeout(() => { body.classList.remove('flash-good'); canContinue = true; next(); }, 350);
       return;
     }
-    panel.className = `feedback show ${wrong ? 'bad big' : 'good'}`;
+    panel.className = `feedback show ${wrong ? 'bad big' : corrected ? 'good big' : 'good'}`;
     panel.innerHTML = '';
     panel.scrollTop = 0;
     const cont = h(`button.btn.wide.${wrong ? 'danger' : 'success'}`, { onclick: () => { if (mayContinue()) next(); } }, t('Continuer'));
     add(panel,
       h('div.fb-head',
         h('span.fb-icon', wrong ? '✖' : '✔'),
-        h('h3', wrong ? (outcome.softWrong ? t('Avec un coup de pouce') : t('Pas tout à fait')) : pick(PRAISE)),
+        h('h3', wrong ? (outcome.softWrong ? t('Avec un coup de pouce') : t('Pas tout à fait')) : corrected ? t('Réussi, après correction') : pick(PRAISE)),
         res.xp ? h('span.fb-xp', `+${res.xp} XP`) : null),
+      corrected ? h('p.fb-corrected', t('Tu as trouvé ton erreur et tu l\'as corrigée : bravo ! Voici la règle, pour la prochaine fois.')) : null,
       wrong && outcome.answerHtml ? h('div.fb-answer', h('small', t('Bonne réponse')), html(outcome.answerHtml)) : null,
-      wrong && outcome.explainHtml ? h('div.fb-explain', html(outcome.explainHtml)) : null,
+      (wrong || corrected) && outcome.explainHtml ? h('div.fb-explain', html(outcome.explainHtml)) : null,
       notes.length ? h('ul.fb-notes', notes.map((n) => h('li', n))) : null,
       cont);
     foot.querySelectorAll('button').forEach((b) => { if (b !== checkBtn) b.disabled = true; });

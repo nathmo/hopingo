@@ -56,6 +56,11 @@ export function settingsScreen(root, _args, app) {
           type: 'checkbox', checked: p.settings.sound !== false,
           onchange: (e) => { p.settings.sound = e.target.checked; setSound(e.target.checked); app.save(); },
         }), h('span', t('Effets sonores')))),
+      // The full placement test, again at any time: it only adds what the
+      // student shows they know, it never takes progress away.
+      h('section', h('h2', t('Test de placement')),
+        h('p.muted', t('Tu as progressé en dehors de l\'appli ? Refais le test complet : ce que tu sais déjà sera mis de côté. Ta progression actuelle est gardée.')),
+        h('button.btn.secondary', { onclick: () => app.go('skim') }, t('🧪 Refaire le test complet'))),
       h('section', h('h2', t('Sauvegarde')),
         h('p.muted', t('Ta progression est enregistrée dans ce navigateur. Pour la garder en sécurité ou continuer sur un autre appareil, télécharge le fichier de sauvegarde et charge-le là-bas.')),
         h('div.row',

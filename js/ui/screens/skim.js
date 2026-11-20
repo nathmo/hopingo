@@ -3,7 +3,7 @@
 import { h, html, play, bubble } from '../dom.js';
 import { mountExercise } from '../exercises.js';
 import { Skim } from '../../engine/placement.js';
-import { applyPlacement, isSlow, newSkillState } from '../../engine/learner.js';
+import { applyPlacement, isSlow, newSkillState, canOpen } from '../../engine/learner.js';
 import { makeRng } from '../../content/random.js';
 import { SKILL_BY_ID, SKILLS, UNITS } from '../../content/skills.js';
 import { t, tn } from '../../i18n.js';
@@ -18,7 +18,7 @@ export function skimIntroScreen(root, _args, app) {
     }, t('Commencer depuis le début'))));
 }
 
-// args.unit: the placement of one unit only (« Je connais déjà ce module »).
+// args.unit: the entry test of one module (« Test d'entrée du module »).
 export function skimScreen(root, args, app) {
   const p = app.profile;
   const unit = args?.unit ? UNITS.find((u) => u.id === args.unit) : null;
@@ -44,6 +44,8 @@ export function skimScreen(root, args, app) {
     foot.innerHTML = '';
     if (!item) return finish();
     window.__hopingoItem = item; // debug hook for automated checks
+    // The warm-up: its time does not count, a first miss is asked again.
+    if (skim.warmup) body.append(h('div.retry-tag.try', skim.graceUsed ? t('On réessaie, sans stress !') : t('Question d\'échauffement : prends ton temps.')));
     ctrl = mountExercise(item, {
       ready: (ok) => { if (checkBtn) checkBtn.disabled = !ok; },
       submit: () => check(),
@@ -68,13 +70,13 @@ export function skimScreen(root, args, app) {
     if (answered) return;
     answered = true;
     const rt = (performance.now() - t0) / 1000;
-    const slow = o.correct && isSlow(newSkillState(), rt, item.expectedSec * 1.5);
-    skim.answer(item, { correct: o.correct, slow, rules: o.rules, ambiguous: o.ambiguous });
+    const slow = o.correct && !o.untimed && isSlow(newSkillState(), rt, item.expectedSec * 1.5);
+    const { again } = skim.answer(item, { correct: o.correct, slow, rules: o.rules, ambiguous: o.ambiguous, corrected: !!o.corrected });
     app.save();
     play(o.correct ? 'good' : 'tap');
     panel.className = `feedback show ${o.correct ? 'good' : 'neutral'}`;
     panel.innerHTML = '';
-    panel.append(h('div.fb-head', h('h3', o.correct ? t('Bien !') : t('D\'accord, on verra ça ensemble.'))),
+    panel.append(h('div.fb-head', h('h3', o.correct ? t('Bien !') : again ? t('Pas grave : c\'était pour s\'échauffer. Encore une !') : t('D\'accord, on verra ça ensemble.'))),
       h('button.btn.wide.primary', { onclick: next }, t('Suivant')));
   };
 
@@ -90,6 +92,12 @@ export function skimScreen(root, args, app) {
             'Merci ! Tu connais déjà <b>{n} étapes</b> du chemin : je les mets de côté (on les révisera vite fait). On commence par : <b>{skill}</b>.', { skill: SKILL_BY_ID[skill].title })
           : t('Merci ! On commence par : <b>{skill}</b>.', { skill: SKILL_BY_ID[skill].title }))
         : t('Impressionnant, tu sais déjà tout ! On va réviser pour garder tout ça.'))));
+    // A module's entry test starts the module at once (or what it still needs).
+    if (unit && skill && canOpen(p, skill)) {
+      foot.append(h('button.btn.primary.wide', { onclick: () => app.go('lesson', { kind: 'skill', skill }) }, t('▶ Commencer : {skill}', { skill: SKILL_BY_ID[skill].title })));
+      foot.append(h('button.btn.secondary.wide', { onclick: () => app.go('home') }, t('Voir mon chemin')));
+      return;
+    }
     foot.append(h('button.btn.primary.wide', { onclick: () => app.go('home') }, t('Voir mon chemin')));
   };
 

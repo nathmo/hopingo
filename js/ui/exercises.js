@@ -179,36 +179,47 @@ MOUNTS.answer = (item, ctx, body) => {
       input.handleKey(e);
     },
     check() {
-      const value = input.value || steps.lastText();
-      if (!value) return null;
-      // Answers that are not one number (2^3×3, 6√2) have their own checker.
-      if (item.checker) {
-        const r = CHECKERS[item.checker](item, value);
-        if (r.kind === 'done') return { correct: true };
-        if (r.kind === 'stay') { input.flash(); return { stayOpen: true, message: r.message }; }
-        return wrong({ rules: r.rule ? [r.rule] : [], answerHtml: item.expectedHtml });
+      const r = checkValue();
+      // Right in the end after a wrong step fixed on the way: a success
+      // after correction, with the theory of the mistake (lesson.js).
+      if (r?.correct && steps.chain.mistakes > 0) {
+        const rules = steps.chain.rules;
+        return { ...wrongOutcome(item, { rules, answerHtml: item.expectedHtml || (item.checker ? '' : M(item.expected)) }), correct: true, corrected: true };
       }
-      if (item.exact) {
-        const node = parse(value.includes('/') ? value : `${value}/1`);
-        const ok = node.t === 'frac' && node.n.v.n === item.exact[0] && node.d.v.n === item.exact[1];
-        if (ok || (item.exact[1] === 1 && value === String(item.exact[0]))) return { correct: true };
-      }
-      const tree = item.tree ? parse(item.tree) : null;
-      const r = judgeAnswer(expected, value, { form: item.form, tree });
-      if (r.kind === 'parse' || r.kind === 'unfinished' || r.kind === 'form') {
-        input.flash();
-        return { stayOpen: true, message: r.message };
-      }
-      if (r.kind === 'simplify') return { stayOpen: true, message: t('C\'est juste ! Mais tu peux encore simplifier.') };
-      if (r.kind === 'done' && !item.exact) return { correct: true };
-      // Wrong: a known trap for this question, or a diagnosed mistake.
-      const v = r.value ?? tryEvaluate(parse(value));
-      const trap = v && item.traps.find((t) => evaluate(parse(t.value)).eq(v));
-      if (trap) return wrong({ rules: [trap.rule], answerHtml: M(item.expected) });
-      if (r.diag) return wrong({ ...rulesFromDiag(r.diag), diag: r.diag, answerHtml: M(item.expected) });
-      return wrong({ answerHtml: M(item.exact ? `${item.exact[0]}/${item.exact[1]}` : item.expected) });
+      return r;
     },
   };
+  // The answer itself (the field, or the last step line).
+  function checkValue() {
+    const value = input.value || steps.lastText();
+    if (!value) return null;
+    // Answers that are not one number (2^3×3, 6√2) have their own checker.
+    if (item.checker) {
+      const r = CHECKERS[item.checker](item, value);
+      if (r.kind === 'done') return { correct: true };
+      if (r.kind === 'stay') { input.flash(); return { stayOpen: true, message: r.message }; }
+      return wrong({ rules: r.rule ? [r.rule] : [], answerHtml: item.expectedHtml });
+    }
+    if (item.exact) {
+      const node = parse(value.includes('/') ? value : `${value}/1`);
+      const ok = node.t === 'frac' && node.n.v.n === item.exact[0] && node.d.v.n === item.exact[1];
+      if (ok || (item.exact[1] === 1 && value === String(item.exact[0]))) return { correct: true };
+    }
+    const tree = item.tree ? parse(item.tree) : null;
+    const r = judgeAnswer(expected, value, { form: item.form, tree });
+    if (r.kind === 'parse' || r.kind === 'unfinished' || r.kind === 'form') {
+      input.flash();
+      return { stayOpen: true, message: r.message };
+    }
+    if (r.kind === 'simplify') return { stayOpen: true, message: t('C\'est juste ! Mais tu peux encore simplifier.') };
+    if (r.kind === 'done' && !item.exact) return { correct: true };
+    // Wrong: a known trap for this question, or a diagnosed mistake.
+    const v = r.value ?? tryEvaluate(parse(value));
+    const trap = v && item.traps.find((t) => evaluate(parse(t.value)).eq(v));
+    if (trap) return wrong({ rules: [trap.rule], answerHtml: M(item.expected) });
+    if (r.diag) return wrong({ ...rulesFromDiag(r.diag), diag: r.diag, answerHtml: M(item.expected) });
+    return wrong({ answerHtml: M(item.exact ? `${item.exact[0]}/${item.exact[1]}` : item.expected) });
+  }
 };
 
 // ---------- equations, line by line ----------
@@ -238,6 +249,11 @@ MOUNTS.eqlines = (item, ctx, body) => {
   };
   const finish = () => {
     const correct = state.mistakes === 0 && !state.revealed;
+    // Wrong lines corrected by the student alone: right, with the theory.
+    if (!correct && !state.revealed) {
+      ctx.complete({ ...wrongOutcome(item, { rules: state.rules, answerHtml: algHtml(item.answer) }), correct: true, corrected: true });
+      return;
+    }
     ctx.complete(correct ? { correct: true } : {
       ...wrongOutcome(item, { rules: state.rules, answerHtml: algHtml(item.answer) }),
       softWrong: state.mistakes === 0,
@@ -290,15 +306,20 @@ MOUNTS.eqlines = (item, ctx, body) => {
 // No "Vérifier": the answer is judged as soon as it has as many digits as
 // the expected one (or on Enter). The lesson moves straight on when right.
 
+// A computed fact (23², 47 + 38) can also be written in steps
+// (« Écrire les étapes »: an `answer` item from item.start, each line
+// checked, not timed) and has a hint with the pattern (item.hint).
 MOUNTS.fact = (item, ctx, body) => {
   let done = false;
+  let hints = 0;
+  let sub = null;
   const finish = () => {
-    if (done || !input.value) return;
+    if (done || sub || !input.value) return;
     done = true;
     const v = input.value;
     if (v === item.expected) {
       input.display.classList.add('good');
-      ctx.complete({ correct: true });
+      ctx.complete({ correct: true, hintsUsed: hints });
       return;
     }
     input.display.classList.add('bad');
@@ -314,6 +335,7 @@ MOUNTS.fact = (item, ctx, body) => {
       correct: false,
       rules: trap ? [trap.rule] : [],
       ambiguous: 1,
+      hintsUsed: hints,
       answerHtml: `<span class="fact-full">${full}</span>`,
       explainHtml: `${why}<div class="fact-strategy"><b>${t('💡 Astuce')}</b><p>${item.strategy}</p></div>`,
     });
@@ -324,10 +346,51 @@ MOUNTS.fact = (item, ctx, body) => {
     onEnter: () => finish(),
   });
   body.appendChild(h('div.fact-q', html(item.left), input.display, html(item.right)));
+  const footer = h('div.fact-footer', input.keypad());
+  const hintBox = h('div.fact-hint');
+  const hintBtn = item.hint ? h('button.btn.small.ghost', { type: 'button', onclick: () => showHint() }, t('💡 Astuce')) : null;
+  const stepsBtn = item.start ? h('button.btn.small.secondary', { type: 'button', onclick: () => stepsMode() }, t('✏️ Écrire les étapes')) : null;
+  if (hintBtn || stepsBtn) body.append(h('div.step-tools.fact-tools', stepsBtn, hintBtn), hintBox);
+  function showHint() {
+    if (hints || done) return;
+    hints = 1;
+    hintBox.innerHTML = `<div class="fact-strategy"><b>${t('💡 Astuce')}</b><p>${item.hint}</p></div>`;
+    hintBtn.disabled = true;
+  }
+  // The same question, written line by line from item.start.
+  const msg = h('div.inline-msg');
+  let checkBtn = null;
+  function stepsMode() {
+    if (done || sub) return;
+    stepsBtn.remove();
+    input.display.replaceWith(h('span.fact-blank', '?'));
+    const stepItem = {
+      ...item, type: 'answer', prompt: '', start: { math: item.start }, keys: item.stepKeys || 'ops',
+      form: 'any', exact: null, tree: null, checker: null, suffix: '', figure: null,
+      solution: [], expectedHtml: `<span class="fact-full">${item.expected}</span>`,
+    };
+    const box = h('div.fact-steps');
+    checkBtn = h('button.btn.primary.wide', { disabled: true, onclick: () => check() }, t('Vérifier'));
+    sub = MOUNTS.answer(stepItem, { ready: (ok) => { checkBtn.disabled = !ok; }, submit: () => check() }, box);
+    body.append(box, msg);
+    footer.replaceChildren(sub.footer, checkBtn);
+  }
+  function check() {
+    if (done) return;
+    const o = sub.check();
+    if (!o) return;
+    if (o.stayOpen) { msg.textContent = o.message; return; }
+    done = true;
+    const strategy = `<div class="fact-strategy"><b>${t('💡 Astuce')}</b><p>${item.strategy}</p></div>`;
+    ctx.complete({ ...o, untimed: true, hintsUsed: hints, explainHtml: o.correct && !o.corrected ? o.explainHtml : `${o.explainHtml || ''}${strategy}` });
+  }
   return {
     ownFlow: true,
-    footer: input.keypad(),
-    onKey: (e) => { if (!done) input.handleKey(e); },
+    footer,
+    onKey: (e) => {
+      if (done) return;
+      if (sub) sub.onKey(e); else input.handleKey(e);
+    },
   };
 };
 
@@ -469,6 +532,14 @@ MOUNTS.steps = (item, ctx, body) => {
   const feedback = h('div.step-feedback');
   const finish = () => {
     const correct = state.mistakes === 0 && !state.revealed;
+    // Wrong steps corrected by the student alone: right, with the theory.
+    if (!correct && !state.revealed) {
+      ctx.complete({
+        ...wrongOutcome(item, { rules: state.rules, ambiguous: state.ambiguous, diag: state.diag, answerHtml: M(item.answer) }),
+        correct: true, corrected: true, ops: state.ops,
+      });
+      return;
+    }
     const outcome = correct
       ? { correct: true, ops: state.ops }
       : {

@@ -432,6 +432,11 @@ export function mountLines(item, ctx, body, opts = {}) {
     const parts = [];
     if (o.rules.length) parts.push(explainRule(o.rules[o.rules.length - 1], o.diag));
     parts.push(solutionHtml(item.solution));
+    // Wrong lines corrected alone (and a right interpretation): right, with the theory.
+    if (o.corrected && (!interpreted || interpreted.correct)) {
+      ctx.complete({ correct: true, corrected: true, rules: o.rules, ambiguous: o.ambiguous, ...common, answerHtml: item.answerHtml, explainHtml: parts.join('') });
+      return;
+    }
     ctx.complete({
       correct: false, rules: o.rules, ambiguous: o.ambiguous, ...common,
       answerHtml: item.answerHtml, explainHtml: parts.join(''),

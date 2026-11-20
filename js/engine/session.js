@@ -205,7 +205,12 @@ export class Lesson {
     return null;
   }
 
-  // outcome = {correct, rtSec, rules, ambiguous, ops, hintsUsed, subgoals, solo}
+  // outcome = {correct, rtSec, rules, ambiguous, ops, hintsUsed, subgoals, solo,
+  //            corrected, untimed}
+  // corrected: right in the end, after the student fixed a wrong line on
+  // their own. It counts as right with help: green, fewer XP, no level up
+  // nor down, and the mistake still feeds the trap collection.
+  // untimed: the student chose to write steps (a fast fact): not slow.
   // Returns {xp, events, slow}.
   answer(item, outcome) {
     const p = this.profile;
@@ -217,15 +222,18 @@ export class Lesson {
     // A finished problem is no longer pending (step U4).
     if (p.pending && (item.resumed || p.pending.item?.key === item.key)) delete p.pending;
     const st = skillState(p, item.skill);
-    const slow = isSlow(st, outcome.rtSec, item.expectedSec);
+    const corrected = !!(outcome.correct && outcome.corrected);
+    const rtSec = outcome.untimed ? Math.min(outcome.rtSec, item.expectedSec || outcome.rtSec) : outcome.rtSec;
+    const slow = isSlow(st, rtSec, item.expectedSec);
     const weight = item.retry ? 0.3 : item.introTry ? 0.5 : 1;
     events.push(...recordAnswer(p, {
       skill: item.skill, level: item.level, correct: outcome.correct,
-      rtSec: outcome.rtSec, expectedSec: item.expectedSec,
+      rtSec, expectedSec: item.expectedSec,
       guess: item.type === 'mcq' ? 1 / item.options.length : GUESS[item.type] ?? 0.05,
       rules: outcome.rules, ambiguous: outcome.ambiguous, baits: item.baits,
-      weight, review: !!item.review, hintsUsed: outcome.hintsUsed || 0, solo: !!outcome.solo,
+      weight, review: !!item.review, hintsUsed: corrected ? Math.max(1, outcome.hintsUsed || 0) : outcome.hintsUsed || 0, solo: !!outcome.solo && !corrected,
     }));
+    if (corrected && outcome.rules?.length) events.push(...recordTraps(p, { correct: false, rules: outcome.rules, ambiguous: outcome.ambiguous }));
 
     // Multi-step work is also evidence for the operations it used.
     if (item.fact) recordFact(p, item.fact, outcome.correct, outcome.rtSec, item.fluentSec);
@@ -249,7 +257,7 @@ export class Lesson {
 
     let xp = 0;
     if (outcome.correct) {
-      xp = item.retry ? 1 : 2 + (slow ? 0 : 1) + (WORKED.has(item.type) ? 2 : 0);
+      xp = item.retry ? 1 : corrected ? 2 : 2 + (slow ? 0 : 1) + (WORKED.has(item.type) ? 2 : 0);
       this.combo += 1;
       this.bestCombo = Math.max(this.bestCombo, this.combo);
     } else {
@@ -261,7 +269,7 @@ export class Lesson {
     this.xp += xp;
     this.results.push({
       skill: item.skill, slot: item.slot, correct: outcome.correct, retry: !!item.retry,
-      rtSec: outcome.rtSec, type: item.type,
+      rtSec: outcome.rtSec, type: item.type, corrected,
     });
     this.events.push(...events);
     return { xp, events, slow, combo: this.combo };

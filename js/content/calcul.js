@@ -114,7 +114,9 @@ function addTwoStrategy(a, b, plus) {
 
 // traps: [[value, rule, note]]; keeps positive integers that differ from the
 // answer. The note explains the mistake with the question's own numbers.
-function factItem(skill, level, { fact = null, left, right = '', expected, traps = [], strategy, prompt, sec }) {
+// A computed fact may be written in steps from `start` (« Écrire les
+// étapes », keypad `stepKeys`) and has a `hint`: the pattern, not the result.
+function factItem(skill, level, { fact = null, left, right = '', expected, traps = [], strategy, prompt, sec, start = null, hint = null, stepKeys = null }) {
   const seen = new Set([expected]);
   const kept = [];
   for (const [value, rule, note] of traps) {
@@ -133,7 +135,47 @@ function factItem(skill, level, { fact = null, left, right = '', expected, traps
     solution: [],
     expectedSec, fluentSec: expectedSec,
     key: `${skill}:${fact || `${left}|${right}`}`,
+    ...(start ? { start } : {}),
+    ...(hint ? { hint } : {}),
+    ...(stepKeys ? { stepKeys } : {}),
   };
+}
+
+// The pattern of a square from 11 on, with the student's numbers:
+// (a + b)² = a² + 2ab + b², and (a − b)² when the units are 7, 8 or 9.
+export function squareHint(n) {
+  const u = n % 10;
+  const B = n - u;
+  if (!u) return `${n}² = ${B / 10}² × 10² = ${B / 10}² × 100`;
+  const plus = `(a + b)² = a² + 2ab + b²<br>${n}² = (${B} + ${u})² = ${B}² + 2 × ${B} × ${u} + ${u}²`;
+  if (u < 7) return `${t('Identité remarquable :')} ${plus}`;
+  const C = B + 10;
+  const d = C - n;
+  return `${t('Identité remarquable :')} ${plus}<br>${t('ou bien :')} (a − b)² = a² − 2ab + b²<br>${n}² = (${C} − ${d})² = ${C}² − 2 × ${C} × ${d} + ${d}²`;
+}
+
+// The decomposition of a sum or a difference, without its result.
+function addSmallHint(a, b, plus) {
+  if (plus) {
+    const up = 10 - (a % 10);
+    return b > up ? t('Passe par la dizaine : {a} + {b} = {a} + {up} + {rest}', { a, b, up, rest: b - up }) : t('Ajoute aux unités : {a} + {b} = {t} + {u} + {b}', { a, b, t: a - (a % 10), u: a % 10 });
+  }
+  const down = a % 10;
+  return b > down ? t('Passe par la dizaine : {a} − {b} = {a} − {down} − {rest}', { a, b, down, rest: b - down }) : t('Retire aux unités : {a} − {b} = {t} + ({u} − {b})', { a, b, t: a - down, u: down });
+}
+
+function addTwoHint(a, b, plus) {
+  const u = b % 10;
+  const tens = b - u;
+  if (u >= 7) {
+    const B = tens + 10;
+    return plus
+      ? t('Arrondis puis corrige : {a} + {b} = {a} + {B} − {d}', { a, b, B, d: B - b })
+      : t('Arrondis puis corrige : {a} − {b} = {a} − {B} + {d}', { a, b, B, d: B - b });
+  }
+  return plus
+    ? t('Les dizaines, puis les unités : {a} + {b} = {a} + {tens} + {u}', { a, b, tens, u })
+    : t('Les dizaines, puis les unités : {a} − {b} = {a} − {tens} − {u}', { a, b, tens, u });
 }
 
 const neighbours = (a, b) => [[a, b - 1], [a, b + 1], [a - 1, b], [a + 1, b]]
@@ -196,6 +238,8 @@ function squareFact(n) {
     fact: `sq:${n}`,
     make: (skill, level) => factItem(skill, level, {
       fact: `sq:${n}`, left: m(num(n), sup2, op('=')), expected: r, traps, strategy: squareStrategy(n),
+      // From 11², the square is computed: steps and the pattern are offered.
+      ...(n > 10 ? { start: `${n}^2`, hint: squareHint(n), stepKeys: 'opsx' } : {}),
     }),
   };
 }
@@ -376,6 +420,7 @@ function addOneDigit(level, rng) {
   return factItem('cm-add1', level, {
     left: m(num(a), op(plus ? '+' : '−'), num(b), op('=')), expected: plus ? a + b : a - b,
     traps, strategy: addSmallStrategy(a, b, plus), sec: 6,
+    start: `${a}${plus ? '+' : '-'}${b}`, hint: addSmallHint(a, b, plus), stepKeys: 'ops',
   });
 }
 
@@ -409,6 +454,7 @@ function addTwoDigits(level, rng) {
   return factItem('cm-add2', level, {
     left: m(num(a), op(plus ? '+' : '−'), num(b), op('=')), expected: plus ? a + b : a - b,
     traps, strategy: addTwoStrategy(a, b, plus), sec: 9,
+    start: `${a}${plus ? '+' : '-'}${b}`, hint: addTwoHint(a, b, plus), stepKeys: 'ops',
   });
 }
 

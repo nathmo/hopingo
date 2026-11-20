@@ -6,7 +6,7 @@
 // the side scrolls the map fast (tap or drag), and follows the scrolling.
 //
 // « Continuer » follows nextFocus (several branches in turn). The head of a
-// column opens the unit: pin the branch, « Je connais déjà ce module » (the
+// column opens the unit: pin the branch, « Test d'entrée du module » (the
 // unit's placement), its other years. A closed skill shows the prerequisite
 // it waits for, and leads to it.
 
@@ -14,7 +14,7 @@ import { h, sheet, bubble } from '../dom.js';
 import { UNITS, SKILLS, SKILL_BY_ID, YEARS, unitSkills } from '../../content/skills.js';
 import {
   stars, isUnlocked, nextFocus, dueSkills, activeTraps, isDue, practiceSkill, missingPrereqs,
-  activeBranches, pathState, pinBranch, isTester, isSolid,
+  activeBranches, pathState, pinBranch, isTester, isSolid, tiredLevel,
 } from '../../engine/learner.js';
 import { DAY } from '../../engine/time.js';
 import { currentStreak } from '../../engine/rewards.js';
@@ -157,7 +157,9 @@ export function homeScreen(root, _args, app) {
     else if (n > 0) classes.push('started');
     if (s.id === next) classes.push('current');
     if (repairing.has(s.id)) classes.push('repair');
-    return h('div.node-wrap', { style: { '--x': `${x}px` } },
+    // Trained enough today: the stop fades step by step, still open.
+    const tired = tiredLevel(st);
+    return h(`div.node-wrap${tired ? `.tired-${tired}` : ''}`, { style: { '--x': `${x}px` } },
       s.id === next ? h('div.node-tip', practiceSkill(p, next) !== next ? t('À consolider') : t('Ici !')) : null,
       h(`button.${classes.join('.')}`, { type: 'button', onclick: () => openNode(app, s.id), 'aria-label': s.title, 'data-skill': s.id },
         h('span.node-icon', unlocked ? s.icon : tester ? '🔓' : '🔒'),
@@ -284,7 +286,9 @@ function openUnit(app, unitId) {
     h('div.unit-years', years.map((y) => h('button.chip', { type: 'button', onclick: () => goYear(y) }, h('b', YEARS.find((x) => x.id === y).label)))),
     done < skills.length ? h('div.unit-tools',
       h('button.btn.small.secondary', { type: 'button', onclick: () => { close(); pinBranch(p, unitId); app.save(); app.go('home'); } }, pinned ? t('Désépingler') : t('📌 Épingler cette branche')),
-      h('button.btn.small.ghost', { type: 'button', onclick: () => { close(); app.go('skim', { unit: unitId }); } }, t('Je connais déjà ce module'))) : null,
+      // The entry test: places the student in the module, and opens it
+      // from anywhere on the map (it also asks what it needs from others).
+      h('button.btn.small.secondary', { type: 'button', onclick: () => { close(); app.go('skim', { unit: unitId }); } }, t('🧪 Test d\'entrée du module'))) : null,
     examsForUnit(unitId).length ? h('div.unit-tools', examsForUnit(unitId).map((e) => h('button.btn.small.secondary', { type: 'button', onclick: () => { close(); app.go('exam', { id: e.id }); } }, t('📝 Examen blanc : {title}', { title: e.title })))) : null));
 }
 
@@ -318,9 +322,13 @@ function openNode(app, id) {
     st?.testedOut && !st.attempts ? h('p.note', t('✔ Validé par le test rapide. Une révision le confirmera.')) : null,
     st?.spoiledBy && !st.mastered && SKILL_BY_ID[st.spoiledBy] ? h('p.note', t('🔁 À revoir : une erreur dans « {from} » vient de ce chapitre.', { from: SKILL_BY_ID[st.spoiledBy].title })) : null,
     st?.mastered ? h('p.note', memoryNote(st)) : null,
+    tiredLevel(st) ? h('p.note.tired-note', t('🌙 Assez pour aujourd\'hui sur cette étape : ta mémoire travaille aussi pendant la nuit. Change de sujet, ou continue si tu veux.')) : null,
     unlocked || isTester(p)
       ? h('button.btn.primary.wide', { onclick: () => go({ kind: 'skill', skill: id }) }, st?.mastered ? t('S\'entraîner encore') : t('S\'entraîner'))
       : null,
     unlocked ? null
-      : h('div.note', h('p', isTester(p) ? t('🔓 Mode test. Le parcours demanderait d\'abord :') : t('🔒 Il faut d\'abord :')), h('div.missing-list', missing.map((q) => h('button.btn.small.secondary', { type: 'button', onclick: () => goTo(q) }, `${SKILL_BY_ID[q].icon} ${SKILL_BY_ID[q].title}`))))));
+      : h('div.note', h('p', isTester(p) ? t('🔓 Mode test. Le parcours demanderait d\'abord :') : t('🔒 Il faut d\'abord :')), h('div.missing-list', missing.map((q) => h('button.btn.small.secondary', { type: 'button', onclick: () => goTo(q) }, `${SKILL_BY_ID[q].icon} ${SKILL_BY_ID[q].title}`))),
+        // Or prove it: the module's entry test opens it if the student knows enough.
+        h('p.muted.small', t('Tu connais déjà tout ça ? Fais le test d\'entrée :')),
+        h('button.btn.small.primary', { type: 'button', onclick: () => { close(); app.go('skim', { unit: s.unit }); } }, t('🧪 Test d\'entrée : {unit}', { unit: UNITS.find((u) => u.id === s.unit).title })))));
 }
