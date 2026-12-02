@@ -11,6 +11,7 @@
 import { UNI_UNITS, UNI_SKILLS, UNBUILT } from './uni/index.js';
 import { localize } from '../i18n.js';
 import { PHYS_UNITS, PHYS_SKILLS } from './physique/index.js';
+import { TYPING_UNIT, TYPING_SKILLS } from '../typing/skills.js';
 
 export const UNITS = [
   { id: 'calcul', title: 'Calcul mental', color: '#f08c00', ready: true },
@@ -32,6 +33,8 @@ export const UNITS = [
   { id: 'geometrie', title: 'Géométrie calculée', color: '#a61e4d', ready: true },
   { id: 'melanges', title: 'Calculs mélangés', color: '#c2255c', ready: true },
   ...PHYS_UNITS,
+  // The typing course: optional, opened from the map (js/typing/skills.js).
+  TYPING_UNIT,
   ...UNI_UNITS,
 ];
 
@@ -79,6 +82,7 @@ const CALCUL = [
     title: 'Livrets de 2, 5 et 10',
     desc: 'Les points d\'appui des autres livrets.',
     intro: {
+      anim: { id: 'mul-array', a: 3, b: 5 },
       rule: '× 10 : on ajoute un zéro.<br>× 2 : le double.<br>× 5 : la moitié de × 10. 7 × 5 = 70 ÷ 2 = <b>35</b>.',
       example: [{ math: '7×10', note: '= 70' }, { math: '7×5', note: '= 70 ÷ 2 = 35' }],
     },
@@ -88,6 +92,7 @@ const CALCUL = [
     title: 'Livrets de 3, 4 et 9',
     desc: 'Le double du double, 10 fois moins une fois.',
     intro: {
+      anim: { id: 'mul-array', a: 4, b: 7 },
       rule: '× 4 : le double du double. 4 × 7 = 14 × 2 = <b>28</b>.<br>× 9 : 10 fois moins une fois. 9 × 6 = 60 − 6 = <b>54</b>.<br>× 3 : le double plus une fois. 3 × 8 = 16 + 8 = <b>24</b>.',
       example: [{ math: '9×6', note: '= 60 − 6 = 54' }],
     },
@@ -97,6 +102,7 @@ const CALCUL = [
     title: 'Livrets de 6, 7 et 8',
     desc: 'Les derniers, à partir de ceux que tu connais.',
     intro: {
+      anim: { id: 'mul-array', a: 6, b: 7 },
       rule: 'On part de ce qu\'on sait :<br>6 × 7 = 5 × 7 + 7 = <b>42</b><br>8 × 7 = le double de 4 × 7 = <b>56</b><br>7 × 7 = 5 × 7 + 2 × 7 = <b>49</b><br>Et 7 × 8 = 8 × 7 : l\'ordre ne change rien.',
       example: [{ math: '8×7', note: '= 28 × 2 = 56' }],
     },
@@ -106,6 +112,7 @@ const CALCUL = [
     title: 'Divisions des livrets',
     desc: '56 : 8 = 7, car 8 × 7 = 56.',
     intro: {
+      anim: { id: 'mul-array', a: 7, b: 8 },
       rule: 'Chaque division cache une multiplication :<br>56 : 8 = <b>7</b>, car 8 × 7 = 56.',
       example: [{ math: '56÷8', note: '= 7, car 8 × 7 = 56' }],
     },
@@ -115,6 +122,7 @@ const CALCUL = [
     title: 'Livrets de 11 et 12',
     desc: '10 fois plus une fois, 10 fois plus deux fois.',
     intro: {
+      anim: { id: 'mul-array', a: 11, b: 7 },
       rule: '× 11 : 10 fois plus une fois. 11 × 7 = 70 + 7 = <b>77</b>.<br>× 12 : 10 fois plus deux fois. 12 × 7 = 70 + 14 = <b>84</b>.',
       example: [{ math: '12×7', note: '= 70 + 14 = 84' }],
     },
@@ -124,6 +132,7 @@ const CALCUL = [
     title: 'Carrés jusqu\'à 13²',
     desc: '1, 4, 9, 16, 25… 144, 169.',
     intro: {
+      anim: { id: 'square', side: 6 },
       rule: 'Un carré, c\'est un nombre multiplié par lui-même : 13² = 13 × 13 = <b>169</b>.<br>Les connaître par cœur aide beaucoup pour les racines.',
       example: [{ math: '12^2', note: '= 144' }, { math: '13^2', note: '= 169' }],
     },
@@ -169,6 +178,7 @@ const CALCUL = [
     title: 'Calculs de physique sans calculatrice',
     desc: 'Diviser par ½ ou par 0,25, ½ · m · v², racines simples.',
     intro: {
+      anim: { id: 'frac-div', k: 3, d: 2 },
       rule: 'Diviser par ½ (ou par 0,5), c\'est <b>multiplier par 2</b> ; diviser par 0,25, c\'est multiplier par 4. Diviser par une fraction, c\'est multiplier par son inverse.<br>Dans ½ · m · v², seul v est au carré : ½ · 4 · 3² = ½ · 4 · 9 = <b>18</b>.',
       example: [{ math: '6÷(1/2)', note: '= 6 × 2 = 12' }],
     },
@@ -181,6 +191,7 @@ const FRACTIONS = [
     title: 'Lire une fraction',
     desc: 'Parts égales d\'une unité : le dénominateur, le numérateur.',
     intro: {
+      anim: { id: 'frac-parts', n: 3, d: 4 },
       rule: 'On coupe l\'unité en parts <b>égales</b>.<br>Le <b>dénominateur</b> (en bas) dit en combien de parts.<br>Le <b>numérateur</b> (en haut) dit combien de parts on prend.',
       figure: { kind: 'shape', shape: 'circle', n: 4, k: 3 },
       example: [{ math: '3/4', note: '3 parts colorées sur 4 parts égales.' }],
@@ -191,6 +202,7 @@ const FRACTIONS = [
     title: 'Fractions sur la droite',
     desc: 'Placer une fraction sur une droite graduée, même au-delà de 1.',
     intro: {
+      anim: { id: 'frac-numline', n: 5, d: 4 },
       rule: 'Entre 0 et 1, on coupe en parts égales. Pour placer <b>5/4</b>, on avance de 5 quarts : on dépasse 1, et c\'est normal !',
       figure: { kind: 'line', max: 2, den: 4, mark: [5, 4] },
       example: [{ math: '5/4', note: '5 graduations de 1/4 depuis 0.' }],
@@ -201,6 +213,7 @@ const FRACTIONS = [
     title: 'Fractions et décimaux',
     desc: 'Les fractions repères : 1/2 = 0,5 ; 1/4 = 0,25 ; 3/4 = 0,75…',
     intro: {
+      anim: { id: 'grid100', cells: 25, n: 1, d: 4 },
       rule: 'La barre de fraction veut dire « divisé par ».<br><b>1/4</b>, c\'est 1 ÷ 4 = <b>0,25</b>.',
       example: [{ math: '1/2', note: '= 0,5' }, { math: '1/4', note: '= 0,25' }, { math: '3/4', note: '= 0,75' }],
     },
@@ -210,6 +223,7 @@ const FRACTIONS = [
     title: 'Fraction d\'une quantité',
     desc: 'Calculer 2/3 de 12 : partager, puis prendre plusieurs parts.',
     intro: {
+      anim: { id: 'frac-of', n: 2, d: 3, q: 12 },
       rule: 'Pour prendre <b>2/3 de 12</b> : on partage 12 en 3 parts égales (12 ÷ 3 = 4), puis on prend 2 parts (2 × 4 = 8).',
       example: [{ math: '2/3', note: 'de 12 = 8' }],
     },
@@ -219,6 +233,7 @@ const FRACTIONS = [
     title: 'Fractions égales',
     desc: 'Multiplier le numérateur et le dénominateur par le même nombre.',
     intro: {
+      anim: { id: 'frac-equiv', n: 1, d: 2, k: 3 },
       rule: 'Si on multiplie le numérateur <b>et</b> le dénominateur par le même nombre, on obtient la même fraction.',
       example: [{ math: '2/3', note: '= 10/15 (× 5 en haut et en bas)' }],
     },
@@ -228,6 +243,7 @@ const FRACTIONS = [
     title: 'Même dénominateur',
     desc: 'Additionner et soustraire des fractions de même dénominateur.',
     intro: {
+      anim: { id: 'frac-add', a: 2, b: 7, c: 3, d: 7 },
       rule: 'Même dénominateur : les parts ont la même taille. On additionne les numérateurs et on <b>garde</b> le dénominateur.',
       solve: '2/7+3/7',
     },
@@ -237,6 +253,7 @@ const FRACTIONS = [
     title: 'Entiers et fractions',
     desc: 'Écrire 17/5 = 3 + 2/5, et 2 + 3/4 en une seule fraction.',
     intro: {
+      anim: { id: 'frac-numline', n: 7, d: 3 },
       rule: 'Une unité = autant de parts que le dénominateur. En cinquièmes, 1 = 5/5, 3 = 15/5.<br>Donc <b>17/5 = 15/5 + 2/5 = 3 + 2/5</b>.',
       example: [{ math: '17/5', note: '= 3 + 2/5' }],
     },
@@ -255,6 +272,7 @@ const FRACTIONS = [
     title: 'Simplifier',
     desc: 'Diviser le numérateur et le dénominateur par le même nombre.',
     intro: {
+      anim: { id: 'frac-simplify', n: 3, d: 4, k: 2 },
       rule: 'On divise le numérateur <b>et</b> le dénominateur par un même diviseur. <b>Irréductible</b> : on ne peut plus simplifier.',
       example: [{ math: '12/18', note: '= 6/9 (÷ 2) = 2/3 (÷ 3)' }],
     },
@@ -273,6 +291,7 @@ const FRACTIONS = [
     title: 'Dénominateurs multiples',
     desc: '1/2 + 3/8 : on transforme une seule fraction.',
     intro: {
+      anim: { id: 'frac-add', a: 1, b: 2, c: 3, d: 8 },
       rule: '8 est un multiple de 2 : on écrit 1/2 en huitièmes, puis on additionne.',
       solve: '1/2+3/8',
     },
@@ -282,6 +301,7 @@ const FRACTIONS = [
     title: 'Dénominateurs quelconques',
     desc: '2/3 + 1/4 : trouver un dénominateur commun.',
     intro: {
+      anim: { id: 'frac-add', a: 2, b: 3, c: 1, d: 4 },
       rule: 'On cherche un multiple commun des deux dénominateurs (le plus petit possible), on transforme les deux fractions, puis on additionne.',
       solve: '2/3+1/4',
     },
@@ -300,6 +320,7 @@ const FRACTIONS = [
     title: 'Multiplier des fractions',
     desc: 'Numérateurs entre eux, dénominateurs entre eux.',
     intro: {
+      anim: { id: 'frac-mul', a: 2, b: 3, c: 1, d: 4 },
       rule: 'Pas besoin de dénominateur commun ! On multiplie les numérateurs entre eux et les dénominateurs entre eux, puis on simplifie.',
       solve: '2/3×9/10',
     },
@@ -309,6 +330,7 @@ const FRACTIONS = [
     title: 'Diviser des fractions',
     desc: 'Diviser, c\'est multiplier par l\'inverse.',
     intro: {
+      anim: { id: 'frac-div', k: 3, d: 2 },
       rule: 'L\'inverse de 4/5 est 5/4. Diviser par 4/5, c\'est <b>multiplier par 5/4</b>. On inverse seulement la fraction par laquelle on divise.',
       solve: '2/3÷4/5',
     },
@@ -327,6 +349,7 @@ const FRACTIONS = [
     title: 'Décimal, fraction, pourcentage',
     desc: '0,375 = 3/8 = 37,5 %.',
     intro: {
+      anim: { id: 'grid100', cells: 35 },
       rule: '0,375 = 375 millièmes = 375/1000 = <b>3/8</b>.<br>Pour cent veut dire « sur 100 » : 35 % = 0,35.<br>Certaines fractions ne s\'arrêtent jamais : 1/3 = 0,333…',
       example: [{ math: '375/1000', note: '= 3/8' }, { math: '35/100', note: '= 0,35 = 35 %' }],
     },
@@ -339,6 +362,7 @@ const RELATIFS = [
     title: 'Les nombres relatifs',
     desc: 'Sous zéro : températures, droite graduée, opposé.',
     intro: {
+      anim: { id: 'numline-move', a: 2, b: -5 },
       rule: 'Les nombres <b>négatifs</b> sont sous zéro, à gauche de 0 sur la droite. On les écrit avec un signe −.<br>Deux nombres <b>opposés</b> sont à la même distance de 0, de chaque côté : 3 et −3.',
       figure: { kind: 'line', min: -5, max: 5, den: 1, mark: [-3, 1] },
       example: [{ math: '-3', note: '3 graduations à gauche de 0.' }],
@@ -359,6 +383,7 @@ const RELATIFS = [
     title: 'Additionner des relatifs',
     desc: 'Avancer, reculer : les signes contraires se compensent.',
     intro: {
+      anim: { id: 'numline-move', a: -3, b: 5 },
       rule: 'Ajouter un positif, c\'est avancer ; ajouter un négatif, c\'est reculer.<br><b>Même signe</b> : on additionne les distances à zéro et on garde le signe.<br><b>Signes contraires</b> : on fait la différence des distances, avec le signe du plus éloigné de zéro.',
       solve: '-7+4',
     },
@@ -368,6 +393,7 @@ const RELATIFS = [
     title: 'Soustraire des relatifs',
     desc: 'Soustraire, c\'est ajouter l\'opposé.',
     intro: {
+      anim: { id: 'numline-move', a: 5, b: -3, sub: true },
       rule: 'Soustraire un nombre, c\'est <b>ajouter son opposé</b> :<br>5 − (−3) = 5 + 3 et 2 − 6 = 2 + (−6).',
       solve: '5-(-3)',
     },
@@ -444,6 +470,7 @@ const PROPORTION = [
     title: 'Pourcentage d\'une quantité',
     desc: '15 % de 80.',
     intro: {
+      anim: { id: 'grid100', cells: 15 },
       rule: '15 % = 15/100 = 0,15. Donc 15 % de 80 = 0,15 × 80 = <b>12</b>.<br>En tête : 10 % de 80 = 8, 5 % = 4, donc 15 % = 12.',
       example: [{ math: '0,15×80', note: '= 12' }],
     },
@@ -547,6 +574,7 @@ const UNITES = [
     title: 'Aires',
     desc: 'Facteur 100 entre unités voisines.',
     intro: {
+      anim: { id: 'area-units', big: 'dm', small: 'cm' },
       rule: 'Un carré de 1 m de côté = 100 cm × 100 cm = <b>10 000 cm²</b>.<br>Entre deux unités d\'aire voisines, le facteur est 100. 1 a = 100 m², 1 ha = 10 000 m².',
       example: [{ math: '100×100', note: '= 10 000 : 1 m² = 10 000 cm²' }],
     },
@@ -653,6 +681,7 @@ const PUISSANCES = [
     title: 'Les puissances',
     desc: 'Carrés, cubes : un produit de facteurs égaux.',
     intro: {
+      anim: { id: 'pow-growth', a: 2, n: 5 },
       rule: '<b>2⁵</b> se lit « 2 exposant 5 » : c\'est 2 × 2 × 2 × 2 × 2. L\'exposant compte les <b>facteurs</b>.<br>Un carré : 7² = 7 × 7. Un cube : 4³ = 4 × 4 × 4.',
       solve: '3^4',
       solveOpts: { expandPowers: true },
@@ -721,6 +750,7 @@ const RACINES = [
     title: 'Racines carrées',
     desc: 'Le nombre positif dont le carré est donné.',
     intro: {
+      anim: { id: 'square', side: 7, root: true },
       rule: '<b>√49</b> est le nombre <b>positif</b> qui, multiplié par lui-même, donne 49 : √49 = 7 car 7² = 49.<br>Connaître les carrés de 1 à 12 aide beaucoup !',
       solve: '√49',
     },
@@ -840,6 +870,7 @@ const ALGEBRE = [
     title: 'Réduire',
     desc: 'Regrouper les termes de même sorte.',
     intro: {
+      anim: { id: 'tiles', a: 3, b: 5, c: 2, d: 2 },
       rule: 'On regroupe ce qui se ressemble : les x ensemble, les nombres ensemble.<br>3x + 5 − x + 2 = (3 − 1)x + (5 + 2) = <b>2x + 7</b>.<br>2x + 3 ne se réduit pas en 5x : ce ne sont pas des termes de même sorte.',
     },
   },
@@ -856,6 +887,7 @@ const ALGEBRE = [
     title: 'Développer : distributivité',
     desc: 'k(a + b) = ka + kb, avec les signes.',
     intro: {
+      anim: { id: 'area-model', cols: ['x', '2'], rows: ['3'], sizes: [[120, 60], [84]], cells: [['3x', '6']], formula: '3(x + 2) = 3x + 6' },
       rule: 'Le facteur multiplie <b>chaque</b> terme : 3(x + 2) = 3x + 6.<br>Avec un moins devant, tous les signes changent : −(x − 3) = −x + 3.',
     },
   },
@@ -864,6 +896,7 @@ const ALGEBRE = [
     title: 'Double distributivité',
     desc: '(x + 3)(2x − 1) : quatre produits.',
     intro: {
+      anim: { id: 'area-model', cols: ['x', '3'], rows: ['2x', '1'], sizes: [[110, 66], [96, 40]], cells: [['2x²', '6x'], ['x', '3']], formula: '(x + 3)(2x + 1) = 2x² + 7x + 3' },
       rule: '(a + b)(c + d) = ac + ad + bc + bd : chaque terme de la première parenthèse multiplie chaque terme de la deuxième.<br>(x + 3)(2x − 1) = 2x² − x + 6x − 3 = <b>2x² + 5x − 3</b>.',
     },
   },
@@ -872,6 +905,7 @@ const ALGEBRE = [
     title: 'Identités remarquables',
     desc: '(a ± b)² et (a + b)(a − b).',
     intro: {
+      anim: { id: 'area-model', cols: ['a', 'b'], rows: ['a', 'b'], sizes: [[100, 56], [100, 56]], cells: [['a²', 'ab'], ['ab', 'b²']], formula: '(a + b)² = a² + 2ab + b²' },
       rule: '(a + b)² = a² + <b>2ab</b> + b²<br>(a − b)² = a² − 2ab + b²<br>(a + b)(a − b) = a² − b²<br>(x + 3)² n\'est pas x² + 9 : il manque le double produit 6x.',
     },
   },
@@ -944,6 +978,7 @@ const EQUATIONS = [
     title: 'Le sens de « = »',
     desc: 'Les deux côtés ont la même valeur.',
     intro: {
+      anim: { id: 'balance', a: 1, b: 3, c: 8 },
       rule: 'Le signe = ne veut pas dire « voici le résultat » : il dit que les deux côtés ont <b>la même valeur</b>.<br>8 + 4 = … + 5 : il faut 7, car 8 + 4 = 12 = 7 + 5.<br>x = 3 est solution de 2x + 1 = 7 si 2 × 3 + 1 donne bien 7.',
     },
   },
@@ -952,6 +987,7 @@ const EQUATIONS = [
     title: 'Équations en une étape',
     desc: 'x + 5 = 12, 3x = 12, x/4 = 3.',
     intro: {
+      anim: { id: 'balance', a: 1, b: 5, c: 12 },
       rule: 'On fait <b>la même opération des deux côtés</b> pour garder l\'égalité :<br>x + 5 = 12 → on retire 5 des deux côtés → x = 7.<br>3x = 12 → on divise les deux côtés par 3 → x = 4.',
     },
   },
@@ -960,6 +996,7 @@ const EQUATIONS = [
     title: 'Équations en deux étapes',
     desc: '3x + 5 = 20.',
     intro: {
+      anim: { id: 'balance', a: 3, b: 5, c: 20 },
       rule: 'D\'abord le nombre seul, puis le coefficient :<br>3x + 5 = 20 → −5 des deux côtés → 3x = 15 → ÷3 → <b>x = 5</b>.<br>Écris une ligne par opération.',
     },
   },
@@ -1240,6 +1277,7 @@ const GEOMETRIE = [
     title: 'Théorème de Pythagore',
     desc: 'Dans un triangle rectangle : a² + b² = c².',
     intro: {
+      anim: { id: 'pythagore' },
       rule: 'Dans un triangle rectangle, le carré de l\'<b>hypoténuse</b> (le plus grand côté, en face de l\'angle droit) est la somme des carrés des deux autres : c² = a² + b².<br>3, 4 → √(9 + 16) = √25 = 5, et pas 3 + 4 !',
       example: [{ math: '3^2+4^2', note: '= 25, donc c = 5' }],
     },
@@ -1305,7 +1343,7 @@ const MELANGES = [
 ];
 
 const UNIT_ORDER = UNITS.map((u) => u.id);
-const DECLARED = [...CALCUL, ...FRACTIONS, ...RELATIFS, ...ARITHMETIQUE, ...PROPORTION, ...UNITES, ...PUISSANCES, ...RACINES, ...ALGEBRE, ...FACTORISATION, ...EQUATIONS, ...FORMULES, ...FONCTIONS, ...SECOND, ...RATIONNELLES, ...SYNTHESE, ...GEOMETRIE, ...MELANGES, ...PHYS_SKILLS, ...UNI_SKILLS];
+const DECLARED = [...CALCUL, ...FRACTIONS, ...RELATIFS, ...ARITHMETIQUE, ...PROPORTION, ...UNITES, ...PUISSANCES, ...RACINES, ...ALGEBRE, ...FACTORISATION, ...EQUATIONS, ...FORMULES, ...FONCTIONS, ...SECOND, ...RATIONNELLES, ...SYNTHESE, ...GEOMETRIE, ...MELANGES, ...PHYS_SKILLS, ...TYPING_SKILLS, ...UNI_SKILLS];
 
 // Prerequisites on skills of modules not built yet stand for built ones
 // (content/uni/index.js). The catalogue's list stays in `declaredPrereqs`.
@@ -1330,8 +1368,10 @@ for (const u of UNITS) localize(u, ['title']);
 // Topological order (Kahn): among the skills whose prerequisites are all
 // placed, the smallest key (year, unit order, map order) goes next.
 function topological(skills) {
-  const key = (s, i) => [s.year, UNIT_ORDER.indexOf(s.unit), i];
-  const less = (a, b) => { for (let k = 0; k < 3; k++) if (a[k] !== b[k]) return a[k] < b[k]; return false; };
+  // Optional skills (the typing course) come last: they are never on the
+  // automatic path, and the order of the others does not move with them.
+  const key = (s, i) => [s.optional ? 1 : 0, s.year, UNIT_ORDER.indexOf(s.unit), i];
+  const less = (a, b) => { for (let k = 0; k < 4; k++) if (a[k] !== b[k]) return a[k] < b[k]; return false; };
   const placed = new Set();
   const out = [];
   const left = skills.map((s, i) => ({ s, k: key(s, i) }));
@@ -1411,6 +1451,6 @@ export function skimStartIndex(year, trackId) {
   const shift = TRACKS.find((t) => t.id === trackId)?.shift ?? 0;
   const effective = year + (hasTrack(year) ? shift : 0);
   let idx = 0;
-  SKILLS.forEach((s, i) => { if (s.year < effective) idx = i; });
+  SKILLS.forEach((s, i) => { if (s.year < effective && !s.optional) idx = i; });
   return idx;
 }

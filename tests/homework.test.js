@@ -18,6 +18,8 @@ import { LAYOUTS, strokesOf, keysOf, HOME } from '../js/typing/layouts.js';
 import { LESSONS, lessonText, scoreOf, starsOf, charsOf } from '../js/typing/lessons.js';
 import { TEMPLATES, drawProblem } from '../js/content/physique/problems.js';
 import { sigText } from '../js/content/physique/homework.js';
+import { treeLayout, hardPrereqs, bandOf } from '../js/engine/tree-layout.js';
+import { dueSkills, nextFocus } from '../js/engine/learner.js';
 
 const T0 = Date.UTC(2026, 10, 18);
 const profile = (year, extra = {}) => ({ id: 'p', name: 'T', year, track: 'unknown', createdAt: T0, ...newProfileData(), placement: { done: false }, ...extra });
@@ -46,7 +48,7 @@ test('placement: the search stays within ±3 years of the chosen year', () => {
   assert.ok(SKILLS.filter((s) => s.year > 9 + WINDOW).every((s) => !p.skills[s.id]?.testedOut));
   assert.ok(to > 0);
   // Everything below the window counts as known.
-  assert.ok(SKILLS.filter((s) => s.year < 9 - WINDOW).every((s) => p.skills[s.id]?.testedOut));
+  assert.ok(SKILLS.filter((s) => s.year < 9 - WINDOW && !s.optional).every((s) => p.skills[s.id]?.testedOut));
 });
 
 test('placement: the years below the window open only when the window is all unknown', () => {
@@ -58,7 +60,7 @@ test('placement: the years below the window open only when the window is all unk
   while ((item = skim.next())) skim.answer(item, { correct: SKILL_BY_ID[item.skill].index < from + 3, slow: false });
   assert.equal(skim.plan.length, 1);
   skim.finish();
-  assert.ok(SKILLS.slice(0, from).every((s) => p.skills[s.id]?.testedOut));
+  assert.ok(SKILLS.slice(0, from).filter((s) => !s.optional).every((s) => p.skills[s.id]?.testedOut));
   // Nothing known: the search goes on below the window, and finds the boundary there.
   const q = profile(11);
   const w = placementWindow(q);
@@ -163,6 +165,32 @@ test('typing: every layout can type every lesson, with the right fingers', () =>
   assert.equal(strokesOf('us', 'j')[0].finger, 'RI');
 });
 
+test('typing: the lessons are optional skills on the path', () => {
+  const kb = unitPath('clavier');
+  assert.equal(kb.length, LESSONS.length);
+  assert.ok(kb.every((s) => s.optional && s.intro.anim.id === 'typing'));
+  // A chain: each lesson needs the one before.
+  kb.slice(1).forEach((s, i) => assert.deepEqual(s.prereqs, [kb[i].id]));
+  // Never brought by the path, the placement or the reviews.
+  const p = profile(9);
+  const skim = new Skim(p, makeRng(3));
+  let item;
+  while ((item = skim.next())) { assert.notEqual(SKILL_BY_ID[item.skill].unit, 'clavier'); skim.answer(item, { correct: true, slow: false }); }
+  skim.finish();
+  assert.ok(kb.every((s) => !p.skills[s.id]?.testedOut && !p.skills[s.id]?.mastered));
+  assert.ok(!dueSkills(p, Date.now() + 1e12).some((id) => SKILL_BY_ID[id].unit === 'clavier'));
+  for (let k = 0; k < 5; k++) assert.notEqual(SKILL_BY_ID[nextFocus(p)]?.unit, 'clavier');
+  // The items: one line the layout can type, with the keys learnt so far.
+  const rng = makeRng(6);
+  for (const s of kb) for (let level = 1; level <= 5; level++) {
+    const it = generate(s.id, level, rng, { typing: { layout: 'us' } });
+    assert.equal(it.type, 'typing');
+    assert.equal(it.layout, 'us');
+    assert.ok(it.text.length >= 8 && it.text === it.text.trim(), `${s.id} L${level}: « ${it.text} »`);
+    for (const c of it.text) assert.ok(strokesOf('us', c), `${s.id} L${level}: « ${c} »`);
+  }
+});
+
 test('typing: scores and stars', () => {
   const s = scoreOf({ chars: 100, errors: 2, seconds: 60 });
   assert.ok(Math.abs(s.wpm - 20) < 1e-9);
@@ -174,6 +202,7 @@ test('typing: scores and stars', () => {
 // ---------- physics skills of the homework ----------
 
 const NEW = ['ph-quantities', 'ph-sigfig', 'ph-plausible', 'ph-iso-check', 'cm-physcalc', 'u-table'];
+const TYPED = ['kb-home-fj', 'kb-shift', 'kb-sentences'];
 
 test('homework skills: in the map, valid and checkable at every level', () => {
   const rng = makeRng(13);
@@ -236,7 +265,11 @@ test('homework texts are all in English', () => {
     const { t } = await import('./js/i18n.js');
     const rng = makeRng(5);
     const out = [];
-    for (const s of ${JSON.stringify(NEW)}) for (let l = 1; l <= 5; l++) for (let i = 0; i < 30; i++) out.push(generate(s, l, rng));
+    for (const s of ${JSON.stringify([...NEW, ...TYPED])}) for (let l = 1; l <= 5; l++) for (let i = 0; i < 30; i++) out.push(generate(s, l, rng));
+    const { SCENES } = await import('./js/ui/anim.js');
+    await import('./js/ui/anim-scenes.js');
+    const { SKILLS } = await import('./js/content/skills.js');
+    for (const s of SKILLS) if (s.intro?.anim && s.unit !== 'clavier') SCENES[s.intro.anim.id](s.intro.anim, {});
     for (const L of LESSONS) t(L.title);
     for (const L of Object.values(LAYOUTS)) t(L.label);
     for (const f of Object.values(FINGER_NAMES)) t(f);
@@ -245,4 +278,57 @@ test('homework texts are all in English', () => {
   // Only sentences (letters and spaces): numbers and formulas stay as they are.
   const french = miss.filter((s) => /\p{L}{4,}\s\p{L}{2,}/u.test(s.replace(/<[^>]*>/g, ' ')));
   assert.deepEqual(french, []);
+});
+
+// ---------- the map as a tree, the animated explanations ----------
+
+test('the tree: every edge goes right, no two stops share a place, only hard requirements', () => {
+  const L = treeLayout();
+  assert.equal(Object.keys(L.nodes).length, SKILLS.length);
+  const seen = new Set();
+  for (const n of Object.values(L.nodes)) {
+    const k = `${n.col}:${n.row}`;
+    assert.ok(!seen.has(k), `two stops at ${k}`);
+    seen.add(k);
+    assert.ok(n.col >= 0 && n.col < L.cols && n.row >= 0 && n.row < L.rows);
+  }
+  for (const e of L.edges) assert.ok(L.nodes[e.from].col < L.nodes[e.to].col, `${e.from} → ${e.to}`);
+  // Bands in the order of the years, and a skill never before its own year.
+  L.bands.slice(1).forEach((b, i) => assert.ok(b.col0 === L.bands[i].col0 + L.bands[i].cols));
+  for (const s of SKILLS) assert.ok(L.nodes[s.id].band >= bandOf(s.year), s.id);
+  // Lanes of two units never overlap.
+  for (const a of L.units) for (const b of L.units) {
+    if (a === b) continue;
+    const apart = a.col1 < b.col0 || b.col1 < a.col0 || a.y + a.rows <= b.y || b.y + b.rows <= a.y;
+    assert.ok(apart, `${a.unit.id} and ${b.unit.id} overlap`);
+  }
+  // The reduction keeps what blocks: every prerequisite is still reached through the hard ones.
+  const reach = (id, seenIds = new Set()) => { for (const p of hardPrereqs(id)) if (!seenIds.has(p)) { seenIds.add(p); reach(p, seenIds); } return seenIds; };
+  for (const s of SKILLS.filter((x) => x.year < 13)) {
+    const r = reach(s.id);
+    for (const p of s.prereqs) assert.ok(r.has(p), `${s.id} lost ${p}`);
+    assert.ok(hardPrereqs(s.id).every((p) => s.prereqs.includes(p)));
+  }
+  assert.deepEqual(hardPrereqs('frac-read'), []);
+});
+
+test('animated explanations: every film named by a skill exists, items give their own numbers', async () => {
+  const { SCENES, hasScene } = await import('../js/ui/anim.js');
+  const { animForItem } = await import('../js/ui/anim-scenes.js');
+  const withFilm = SKILLS.filter((s) => s.intro?.anim && s.unit !== 'clavier');
+  assert.ok(withFilm.length >= 30);
+  for (const s of withFilm) {
+    assert.ok(hasScene(s.intro.anim), `${s.id}: ${s.intro.anim.id}`);
+    // The scene builds (no DOM needed before setup), with captions for every step.
+    const scene = SCENES[s.intro.anim.id](s.intro.anim, {});
+    assert.ok(scene.steps.length >= 3, s.id);
+    for (const st of scene.steps) assert.ok(st.say && !/undefined|NaN|\{\w+\}/.test(st.say), `${s.id}: ${st.say}`);
+  }
+  for (const id of ['frac-read', 'frac-equiv', 'frac-simplify', 'frac-add-any', 'frac-mul', 'frac-div', 'tab-678', 'rel-add', 'pow-def', 'lit-expand1', 'eq-two-step', 'u-area', 'geo-pythagore']) assert.ok(SKILL_BY_ID[id].intro.anim, id);
+  assert.deepEqual(animForItem({ type: 'steps', expr: '1/2+1/3' }), { id: 'frac-add', a: 1, b: 2, c: 1, d: 3, sub: false });
+  assert.deepEqual(animForItem({ type: 'steps', expr: '2/3×1/4' }), { id: 'frac-mul', a: 2, b: 3, c: 1, d: 4 });
+  assert.deepEqual(animForItem({ type: 'fact', fact: 'mul:6x7' }), { id: 'mul-array', a: 6, b: 7 });
+  assert.equal(animForItem({ type: 'fact', fact: 'div:56:8' }).b, 7);
+  assert.equal(animForItem({ type: 'steps', expr: '5/3+7/4' }), null);
+  assert.equal(animForItem({ type: 'mcq' }), null);
 });

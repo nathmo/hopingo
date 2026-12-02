@@ -34,7 +34,6 @@ export function bottomNav(app, current) {
     item('home', '🧭', t('Chemin')),
     item('traps', '🪤', t('Pièges')),
     item('progress', '📈', t('Progrès')),
-    item('typing', '⌨️', t('Clavier')),
     app.store.listProfiles().length > 1 ? item('board', '🏆', t('Classe')) : null,
     item('settings', '⚙️', t('Réglages')));
 }

@@ -186,7 +186,7 @@ export class Lesson {
       let skill = due[0];
       if (!skill) {
         // Nothing due: a light review of the least recently seen known skill.
-        const known = SKILLS.map((s) => s.id).filter((id) => p.skills[id]?.mastered || p.skills[id]?.testedOut);
+        const known = SKILLS.filter((s) => !s.optional).map((s) => s.id).filter((id) => p.skills[id]?.mastered || p.skills[id]?.testedOut);
         known.sort((a, b) => (p.skills[a].lastSeen || 0) - (p.skills[b].lastSeen || 0));
         skill = known[0];
       }

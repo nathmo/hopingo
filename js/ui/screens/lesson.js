@@ -14,6 +14,8 @@ import { parse as parseCas } from '../../cas/parse.js';
 import { toMathML } from '../../cas/mathml.js';
 import { starRow } from './common.js';
 import { idleDelay } from '../../engine/idle.js';
+import { mountAnim, hasScene } from '../anim.js';
+import { animForItem } from '../anim-scenes.js';
 import { t, tn } from '../../i18n.js';
 
 const PRAISE = [t('Bravo !'), t('Excellent !'), t('Parfait !'), t('Bien joué !'), t('Super !'), t('Exact !')];
@@ -58,6 +60,22 @@ export function lessonScreen(root, args, app) {
   let holdUntil = 0;
   let canContinue = true;
   const mayContinue = () => canContinue && Date.now() >= holdUntil;
+  // Animated explanations on screen (js/ui/anim.js), stopped when the question changes.
+  let films = [];
+  const film = (spec) => {
+    const a = mountAnim(spec, { profile: p });
+    if (a) films.push(a);
+    return a?.el ?? null;
+  };
+  const stopFilms = () => { films.forEach((a) => a.destroy()); films = []; };
+  // A film behind a button: « 🎬 Voir en image ».
+  const filmButton = (spec, label = t('🎬 Voir en image')) => {
+    if (!hasScene(spec)) return null;
+    const box = h('div.film-box');
+    const btn = h('button.btn.small.secondary.film-btn', { type: 'button', onclick: () => { const el = film(spec); if (el) { btn.remove(); box.append(el); el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); } } }, label);
+    box.append(btn);
+    return box;
+  };
 
   async function quit() {
     if (lesson.done === 0 || await confirmBox(t('Quitter la leçon ? Tes réponses comptent, mais tu ne gagnes pas les XP de fin.'), t('Quitter'))) {
@@ -73,6 +91,7 @@ export function lessonScreen(root, args, app) {
 
   function next() {
     phase = 'answer';
+    stopFilms();
     panel.className = 'feedback';
     panel.innerHTML = '';
     item = lesson.next();
@@ -143,7 +162,9 @@ export function lessonScreen(root, args, app) {
     const box = h('div.idle-help',
       h('div.idle-head', mascot('think', 40), h('b', t('Besoin d\'un coup de pouce ? Voici la méthode :'))),
       h('div.intro-rule', html(def.intro.rule)),
-      it.hint ? h('p', html(it.hint)) : null);
+      it.hint ? h('p', html(it.hint)) : null,
+      // The film of this question's own numbers, else the one of the skill.
+      filmButton(animForItem(it) || def.intro.anim));
     body.append(box);
     box.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }
@@ -153,6 +174,8 @@ export function lessonScreen(root, args, app) {
     const card = h('div.intro-card',
       h('div.intro-head', mascot('happy', 64), h('div', h('small', t('Nouvelle notion')), h('h2', def.title))),
       h('div.intro-rule', html(def.intro.rule)),
+      // The idea as a short film, in steps (several ways of seeing it).
+      def.intro.anim ? film(def.intro.anim) : null,
       def.intro.figure ? figure(def.intro.figure) : null);
     if (def.intro.example) {
       card.append(h('div.intro-example', def.intro.example.map((e) => h('div.sol-line', html(M(e.math)), h('span.sol-note', e.note)))));
@@ -232,6 +255,8 @@ export function lessonScreen(root, args, app) {
       corrected ? h('p.fb-corrected', t('Tu as trouvé ton erreur et tu l\'as corrigée : bravo ! Voici la règle, pour la prochaine fois.')) : null,
       wrong && outcome.answerHtml ? h('div.fb-answer', h('small', t('Bonne réponse')), html(outcome.answerHtml)) : null,
       (wrong || corrected) && outcome.explainHtml ? h('div.fb-explain', html(outcome.explainHtml)) : null,
+      // A mistake can be seen again as a film, with the question's numbers.
+      wrong || corrected ? filmButton(animForItem(item) || SKILL_BY_ID[item.skill]?.intro?.anim, animForItem(item) ? t('🎬 Voir ce calcul en image') : t('🎬 Revoir l\'explication en image')) : null,
       notes.length ? h('ul.fb-notes', notes.map((n) => h('li', n))) : null,
       cont);
     foot.querySelectorAll('button').forEach((b) => { if (b !== checkBtn) b.disabled = true; });
@@ -306,5 +331,5 @@ export function lessonScreen(root, args, app) {
   };
   document.addEventListener('keydown', onKey);
   next();
-  return () => { idle.stop(); document.removeEventListener('keydown', onKey); };
+  return () => { idle.stop(); stopFilms(); document.removeEventListener('keydown', onKey); };
 }

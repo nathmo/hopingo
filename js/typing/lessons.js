@@ -7,27 +7,27 @@ import { LAYOUTS, keysOf, strokesOf } from './layouts.js';
 
 // [id, title, physical keys introduced, options]
 export const LESSONS = [
-  { id: 'home-fj', title: 'Les index : F et J', keys: ['KeyF', 'KeyJ', 'Space'] },
-  { id: 'home-dk', title: 'Les majeurs : D et K', keys: ['KeyD', 'KeyK'] },
-  { id: 'home-sl', title: 'Les annulaires : S et L', keys: ['KeyS', 'KeyL'] },
-  { id: 'home-a', title: 'Les auriculaires', keys: ['KeyA', 'Semicolon'] },
-  { id: 'home-gh', title: 'Les index s\'étirent : G et H', keys: ['KeyG', 'KeyH'] },
-  { id: 'home-all', title: 'Révision : la rangée de repos', keys: [], review: true },
-  { id: 'top-ei', title: 'En haut : E et I', keys: ['KeyE', 'KeyI'] },
-  { id: 'top-ru', title: 'En haut : R et U', keys: ['KeyR', 'KeyU'] },
-  { id: 'top-ty', title: 'En haut : les index au milieu', keys: ['KeyT', 'KeyY'] },
-  { id: 'top-wo', title: 'En haut : les annulaires', keys: ['KeyW', 'KeyO'] },
-  { id: 'top-qp', title: 'En haut : les auriculaires', keys: ['KeyQ', 'KeyP'] },
-  { id: 'top-all', title: 'Révision : deux rangées', keys: [], review: true },
-  { id: 'bot-vm', title: 'En bas : les index', keys: ['KeyV', 'KeyM'] },
-  { id: 'bot-c', title: 'En bas : les majeurs', keys: ['KeyC', 'Comma'] },
-  { id: 'bot-x', title: 'En bas : les annulaires', keys: ['KeyX', 'Period'] },
-  { id: 'bot-bn', title: 'En bas : les derniers', keys: ['KeyZ', 'KeyB', 'KeyN'] },
-  { id: 'letters', title: 'Toutes les lettres : des mots', keys: [], review: true, words: true },
-  { id: 'shift', title: 'Les majuscules avec Maj', keys: ['ShiftLeft', 'ShiftRight'], capitals: true },
-  { id: 'digits-l', title: 'Les chiffres 1 à 5', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], digits: true },
-  { id: 'digits-r', title: 'Les chiffres 6 à 0', keys: ['Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], digits: true },
-  { id: 'sentences', title: 'Des phrases', keys: [], review: true, sentences: true },
+  { id: 'home-fj', icon: 'F J', year: 5, title: 'Les index : F et J', keys: ['KeyF', 'KeyJ', 'Space'] },
+  { id: 'home-dk', icon: 'D K', year: 5, title: 'Les majeurs : D et K', keys: ['KeyD', 'KeyK'] },
+  { id: 'home-sl', icon: 'S L', year: 5, title: 'Les annulaires : S et L', keys: ['KeyS', 'KeyL'] },
+  { id: 'home-a', icon: 'A', year: 5, title: 'Les auriculaires', keys: ['KeyA', 'Semicolon'] },
+  { id: 'home-gh', icon: 'G H', year: 5, title: 'Les index s\'étirent : G et H', keys: ['KeyG', 'KeyH'] },
+  { id: 'home-all', icon: '↻', year: 5, title: 'Révision : la rangée de repos', keys: [], review: true },
+  { id: 'top-ei', icon: 'E I', year: 6, title: 'En haut : E et I', keys: ['KeyE', 'KeyI'] },
+  { id: 'top-ru', icon: 'R U', year: 6, title: 'En haut : R et U', keys: ['KeyR', 'KeyU'] },
+  { id: 'top-ty', icon: 'T', year: 6, title: 'En haut : les index au milieu', keys: ['KeyT', 'KeyY'] },
+  { id: 'top-wo', icon: 'W O', year: 6, title: 'En haut : les annulaires', keys: ['KeyW', 'KeyO'] },
+  { id: 'top-qp', icon: 'Q P', year: 6, title: 'En haut : les auriculaires', keys: ['KeyQ', 'KeyP'] },
+  { id: 'top-all', icon: '↻', year: 6, title: 'Révision : deux rangées', keys: [], review: true },
+  { id: 'bot-vm', icon: 'V M', year: 7, title: 'En bas : les index', keys: ['KeyV', 'KeyM'] },
+  { id: 'bot-c', icon: 'C', year: 7, title: 'En bas : les majeurs', keys: ['KeyC', 'Comma'] },
+  { id: 'bot-x', icon: 'X', year: 7, title: 'En bas : les annulaires', keys: ['KeyX', 'Period'] },
+  { id: 'bot-bn', icon: 'B N', year: 7, title: 'En bas : les derniers', keys: ['KeyZ', 'KeyB', 'KeyN'] },
+  { id: 'letters', icon: 'abc', year: 7, title: 'Toutes les lettres : des mots', keys: [], review: true, words: true },
+  { id: 'shift', icon: '⇧', year: 8, title: 'Les majuscules avec Maj', keys: ['ShiftLeft', 'ShiftRight'], capitals: true },
+  { id: 'digits-l', icon: '123', year: 8, title: 'Les chiffres 1 à 5', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], digits: true },
+  { id: 'digits-r', icon: '890', year: 8, title: 'Les chiffres 6 à 0', keys: ['Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], digits: true },
+  { id: 'sentences', icon: '¶', year: 8, title: 'Des phrases', keys: [], review: true, sentences: true },
 ];
 
 // The keys known at a lesson (it included).
@@ -163,6 +163,41 @@ export function lessonText(index, layoutId, lang = 'fr', seed = Date.now()) {
     if (L.review) lines.push(line(() => group(known, 0)));
   }
   return lines;
+}
+
+// One line of a lesson for the path (js/typing/items.js): the higher the
+// level, the more known keys and words, and the longer the line.
+// rng: {next, pick, int} (js/content/random.js).
+export function drillLine(index, layoutId, lang, level, rng) {
+  const L = LESSONS[index];
+  const known = charsOf(layoutId, knownCodes(index)).filter(isLetter);
+  const fresh = charsOf(layoutId, L.keys).filter(isLetter);
+  const width = 16 + 5 * level;
+  const fill = (make) => {
+    const parts = [];
+    while (parts.join(' ').length < width - 4) parts.push(make());
+    return parts.join(' ');
+  };
+  const group = (weightFresh) => {
+    let g = '';
+    const n = rng.int(2, 4);
+    for (let i = 0; i < n; i++) g += fresh.length && rng.next() < weightFresh ? rng.pick(fresh) : rng.pick(known);
+    return g;
+  };
+  if (L.sentences) return rng.pick(SENTENCES[lang === 'en' ? 'en' : 'fr']);
+  if (L.digits) {
+    const digits = charsOf(layoutId, L.keys);
+    const words = wordsWith(lang, known);
+    return fill(() => (level >= 4 && rng.next() < 0.4 ? rng.pick(words) : Array.from({ length: rng.int(1, 1 + Math.min(3, level)) }, () => rng.pick(digits)).join('')));
+  }
+  const words = wordsWith(lang, known, L.review || L.capitals ? [] : fresh);
+  if (L.capitals) {
+    const caps = wordsWith(lang, known).filter((w) => strokesOf(layoutId, w[0].toUpperCase()));
+    return fill(() => { const w = rng.pick(caps); return level === 1 || rng.next() < 0.6 ? w[0].toUpperCase() + w.slice(1) : w; });
+  }
+  if (level >= 4 && words.length >= 4) return fill(() => rng.pick(words));
+  if (level === 3 && words.length >= 4) return fill(() => (rng.next() < 0.5 ? rng.pick(words) : group(0.4)));
+  return fill(() => group(L.review ? 0 : level === 1 ? 1 : 0.6));
 }
 
 // Results of a run: accuracy in [0, 1], words per minute (5 characters a word).

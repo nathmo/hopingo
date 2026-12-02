@@ -1251,8 +1251,8 @@ async function phaseStart() {
       await S.wait(50);
       if (!S.click('Commencer depuis le début')) return {err: 'no skip button on ' + document.querySelector('#app').className};
       await S.wait(100);
-      // The map draws a unit as one column per school year (home.js): count units, not columns.
-      const units = [...new Map([...document.querySelectorAll('section.unit')].map((u) => [u.dataset.unit, u])).values()];
+      // The map draws a unit as one lane of the tree (home.js).
+      const units = [...document.querySelectorAll('.tree .lane')];
       const nodes = document.querySelectorAll('.node').length;
       return {screen: document.querySelector('#app').className, units: units.length, ready: units.filter((u) => !u.classList.contains('locked')).length, nodes,
         all: S.M.skills.UNITS.length, skills: S.M.skills.SKILLS.length, scan: S.scan(), exams: document.querySelectorAll('.unit-tools .btn.secondary').length};
@@ -1272,8 +1272,8 @@ async function phaseStart() {
   await shot('first-lesson-BA1');
 }
 
-// The map as a tree by year (home.js) and the language setting: in French
-// and in English, on a phone and on a wide screen, the rail of years jumps
+// The map as a tree on its side (home.js) and the language setting: in French
+// and in English, on a phone and on a wide screen, the strip of years jumps
 // to its band. Screenshots map-<lang>-<width>-<year>.
 async function phaseMap() {
   log('\n== map: bands, rail of years, language');
@@ -1296,7 +1296,8 @@ async function phaseMap() {
         for (const y of ['9', '13']) {
           document.querySelector('.rail-year[data-year="' + y + '"]').click();
           await S.wait(900);
-          const top = document.querySelector('.band[data-year="' + y + '"]').getBoundingClientRect().top;
+          // The tree lies on its side: the band comes to the left of the frame.
+          const top = document.querySelector('.band[data-year="' + y + '"]').getBoundingClientRect().left - document.querySelector('.tree-scroll').getBoundingClientRect().left;
           out.jumps.push({ y, top: Math.round(top), active: document.querySelector('.rail-year.active')?.dataset.year });
         }
         return { ...out, errors: S.takeErrors() };
@@ -1306,7 +1307,7 @@ async function phaseMap() {
       if (lang === 'en' && r.cta !== 'Continue' && r.cta !== 'Review') fail('map', `${lang} ${width}`, `call to action in ${r.cta}`);
       if (r.rail !== r.bands) fail('map', `${lang} ${width}`, `${r.rail} years on the rail for ${r.bands} bands`);
       for (const j of r.jumps) {
-        if (j.top < 0 || j.top > 220) fail('map', `${lang} ${width} rail ${j.y}`, `band at ${j.top}px from the top`);
+        if (j.top < -4 || j.top > 220) fail('map', `${lang} ${width} rail ${j.y}`, `band at ${j.top}px from the left`);
         if (j.active !== j.y) fail('map', `${lang} ${width} rail ${j.y}`, `rail lights ${j.active}`);
       }
       log(`  ${lang} ${width}px: ${r.bands} bands, rail jumps ${r.jumps.map((j) => `${j.y}→${j.top}px`).join(', ')}`);

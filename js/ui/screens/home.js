@@ -1,105 +1,66 @@
-// The map. It is laid out as a tree by school year: one band per year
-// (5H … 11H, gymnase, CMS, BA1 … BA4), and in each band one column per unit
-// with that unit's skills of that year, as a short winding trail. Columns
-// that do not need each other stand side by side; a column that needs
-// another one of the same band goes on a line below it. A rail of years on
-// the side scrolls the map fast (tap or drag), and follows the scrolling.
+// The map: a tree lying on its side (layout: js/engine/tree-layout.js).
+// Time goes from left to right, one band per school year (5H … 11H,
+// gymnase, CMS, BA1 … BA4). A unit is a horizontal lane; its skills stand
+// in columns, each to the right of what it needs, and the lines between
+// them are the hard requirements only. Lines inside a unit have its colour;
+// a line coming from another unit is thin and grey, and lights up when the
+// skill is opened. The map scrolls both ways inside its frame (drag with
+// the mouse, two fingers or one on a phone); the strip of years above it
+// jumps to a year, 📍 comes back to the current stop, 🔍 shows it all small.
 //
-// « Continuer » follows nextFocus (several branches in turn). The head of a
-// column opens the unit: pin the branch, « Test d'entrée du module » (the
-// unit's placement), its other years. A closed skill shows the prerequisite
-// it waits for, and leads to it.
+// « Continuer » follows nextFocus (several branches in turn). The label of
+// a unit opens it: pin the branch, « Test d'entrée du module », its years.
+// A closed skill shows the prerequisite it waits for, and leads to it.
 
 import { h, sheet, bubble } from '../dom.js';
 import { UNITS, SKILLS, SKILL_BY_ID, YEARS, unitSkills } from '../../content/skills.js';
 import {
   stars, isUnlocked, nextFocus, dueSkills, activeTraps, isDue, practiceSkill, missingPrereqs,
-  activeBranches, pathState, pinBranch, isTester, isSolid, tiredLevel,
+  activeBranches, pathState, pinBranch, isTester, isSolid, tiredLevel, isSatisfied,
 } from '../../engine/learner.js';
 import { DAY } from '../../engine/time.js';
 import { currentStreak } from '../../engine/rewards.js';
 import { topBar, bottomNav, starRow } from './common.js';
 import { examsForUnit } from '../../engine/exam.js';
 import { EXAM_BY_ID } from '../../content/uni/exams.js';
+import { treeLayout, bandOf } from '../../engine/tree-layout.js';
+import { mountAnim, hasScene } from '../anim.js';
+import '../anim-scenes.js';
+import '../typing-item.js';
 import { t, tn } from '../../i18n.js';
 
 const LEVEL_NAMES = ['', 'Découverte', 'Facile', 'Moyen', 'Difficile', 'Expert'];
 
-// The band of a skill: the last school year at or before its year.
-const bandOf = (year) => YEARS.reduce((b, y) => (y.id <= year ? y.id : b), YEARS[0].id);
-
-// Short label for the rail: 9H, Gym, CMS, BA1.
+// Short label for the strip of years: 9H, Gym, CMS, BA1.
 const shortLabel = (y) => (y.label.length > 4 ? y.label.slice(0, 3) : y.label);
 
-// The bands, computed once (the catalogue does not change while the app
-// runs): [{ year, lines: [[{ unit, skills, first, last }]] }].
-let BANDS = null;
-export function mapBands() {
-  if (BANDS) return BANDS;
-  const ready = UNITS.filter((u) => u.ready);
-  const byBand = new Map(YEARS.map((y) => [y.id, []]));
-  const segOf = {};
-  for (const u of ready) {
-    const segs = new Map();
-    for (const s of unitSkills(u.id)) {
-      const b = bandOf(s.year);
-      if (!segs.has(b)) segs.set(b, { unit: u, band: b, skills: [] });
-      segs.get(b).skills.push(s);
-      segOf[s.id] = segs.get(b);
-    }
-    const list = [...segs.values()].sort((a, b) => a.band - b.band);
-    list.forEach((seg, i) => { seg.first = i === 0; seg.last = i === list.length - 1; byBand.get(seg.band).push(seg); });
-  }
-  // Inside a band, a column goes one line below every column of the same
-  // band it needs (longest chain). A cycle between two columns is cut where
-  // it closes: both stay on the line reached first.
-  const prereqsOf = Object.fromEntries(SKILLS.map((s) => [s.id, s.prereqs]));
-  BANDS = [];
-  for (const [year, segs] of byBand) {
-    if (!segs.length) continue;
-    const depth = new Map();
-    const visiting = new Set();
-    const depthOf = (seg) => {
-      if (depth.has(seg)) return depth.get(seg);
-      visiting.add(seg);
-      let d = 0;
-      for (const s of seg.skills) {
-        for (const p of prereqsOf[s.id]) {
-          const other = segOf[p];
-          if (other && other !== seg && other.band === year && !visiting.has(other)) d = Math.max(d, depthOf(other) + 1);
-        }
-      }
-      visiting.delete(seg);
-      depth.set(seg, d);
-      return d;
-    };
-    const lines = [];
-    for (const seg of segs) {
-      (lines[depthOf(seg)] ||= []).push(seg);
-      seg.rows = skillRows(seg.skills, prereqsOf);
-    }
-    BANDS.push({ year: YEARS.find((y) => y.id === year), lines: lines.filter(Boolean) });
-  }
-  return BANDS;
-}
+// The grid of the map, in pixels.
+const CW = 112; // a column
+const RH = 104; // a row
+const TOP = 34; // the strip of year names
+const NODE_Y = 50; // the centre of a stop in its row
+const R = 28; // radius of a stop
+const SVGNS = 'http://www.w3.org/2000/svg';
+const xOf = (col) => col * CW + CW / 2 + 8;
+const yOf = (row) => TOP + row * RH + NODE_Y;
 
-// Inside a column, the skills in rows by depth: a skill goes one row below
-// every skill of the column it needs, so skills that do not need each
-// other stand side by side (map order inside a row).
-function skillRows(skills, prereqsOf) {
-  const inSeg = new Map(skills.map((s) => [s.id, s]));
-  const depth = new Map();
-  const depthOf = (s) => {
-    if (depth.has(s.id)) return depth.get(s.id);
-    depth.set(s.id, 0); // a cycle is cut where it closes
-    let d = 0;
-    for (const p of prereqsOf[s.id]) if (inSeg.has(p)) d = Math.max(d, depthOf(inSeg.get(p)) + 1);
-    depth.set(s.id, d);
-    return d;
-  };
-  const rows = [];
-  for (const s of skills) (rows[depthOf(s)] ||= []).push(s);
-  return rows.filter(Boolean);
+// The line of a requirement, from the right of a stop to the left of the
+// next. Neighbours are joined straight. A longer line runs flat in the free
+// strip at the top of a row (above the stops, clear of the labels), then
+// turns into its stop: lines stay horizontal, like on a metro map.
+function edgePath(a, b) {
+  const x1 = xOf(a.col) + R + 2; const y1 = yOf(a.row);
+  const x2 = xOf(b.col) - R - 4; const y2 = yOf(b.row);
+  if (b.col - a.col === 1) {
+    if (a.row === b.row) return `M${x1},${y1} L${x2},${y2}`;
+    const mx = (x1 + x2) / 2;
+    return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+  }
+  // The strip: the top of the target's row, or of the row under it when
+  // the line comes from below.
+  const c = TOP + (b.row < a.row ? b.row + 1 : b.row) * RH + 10;
+  const k = 26;
+  return `M${x1},${y1} C${x1 + k},${y1} ${x1 + k},${c} ${x1 + 2 * k},${c} L${x2 - 2 * k},${c} C${x2 - k},${c} ${x2 - k},${y2} ${x2},${y2}`;
 }
 
 export function homeScreen(root, _args, app) {
@@ -145,10 +106,12 @@ export function homeScreen(root, _args, app) {
     main.append(h('button.btn.secondary.wide.exam-resume', { onclick: () => app.go('exam', { id: p.examRun.exam.id }) }, t('📝 Reprendre l\'examen blanc : {title}', { title: EXAM_BY_ID[p.examRun.exam.id].title })));
   }
 
-  const node = (s, x) => {
+  const L = treeLayout();
+  const node = (s) => {
     const st = p.skills[s.id];
     const unlocked = isUnlocked(p, s.id);
     const n = stars(st);
+    const at = L.nodes[s.id];
     const classes = ['node'];
     const spoiled = !!st?.spoiledBy && !st.mastered;
     if (!unlocked) classes.push('locked');
@@ -159,7 +122,7 @@ export function homeScreen(root, _args, app) {
     if (repairing.has(s.id)) classes.push('repair');
     // Trained enough today: the stop fades step by step, still open.
     const tired = tiredLevel(st);
-    return h(`div.node-wrap${tired ? `.tired-${tired}` : ''}`, { style: { '--x': `${x}px` } },
+    return h(`div.tree-node${tired ? `.tired-${tired}` : ''}`, { style: { left: `${xOf(at.col) - CW / 2}px`, top: `${yOf(at.row) - NODE_Y}px`, '--unit': UNIT_COLOR[s.unit] } },
       s.id === next ? h('div.node-tip', practiceSkill(p, next) !== next ? t('À consolider') : t('Ici !')) : null,
       h(`button.${classes.join('.')}`, { type: 'button', onclick: () => openNode(app, s.id), 'aria-label': s.title, 'data-skill': s.id },
         h('span.node-icon', unlocked ? s.icon : tester ? '🔓' : '🔒'),
@@ -171,101 +134,109 @@ export function homeScreen(root, _args, app) {
       starRow(n), h('div.node-label', s.title));
   };
 
-  const map = h('div.map');
-  for (const band of mapBands()) {
-    const section = h(`section.band#band-${String(band.year.id).replace('.', '-')}`, { 'data-year': band.year.id },
-      h('div.band-head', h('h2', band.year.label), h('small', band.year.age),
-        band.year.id === p.year ? h('span.band-you', t('ta classe')) : null));
-    band.lines.forEach((line, li) => {
-      if (li > 0) section.append(h('div.band-arrow', { 'aria-hidden': 'true' }, '↓'));
-      section.append(h('div.band-line', line.map((seg) => {
-        const u = seg.unit;
-        const done = seg.skills.filter((s) => p.skills[s.id]?.mastered).length;
-        const exams = seg.last ? examsForUnit(u.id) : [];
-        const wide = Math.max(...seg.rows.map((r) => r.length));
-        return h(`section.unit.seg${seg.first ? `#unit-${u.id}` : ''}`, { style: { '--unit': u.color, '--w': wide }, 'data-unit': u.id },
-          h('button.seg-head', { type: 'button', onclick: () => openUnit(app, u.id) },
-            h('span.seg-title', u.title),
-            h('span.seg-meta',
-              active.has(u.id) ? h('small.unit-tag', t('en cours')) : null,
-              pinned === u.id ? h('small.unit-tag', '📌') : null,
-              h('span.unit-count', `${done}/${seg.skills.length} 👑`))),
-          // A row of one skill winds like a trail; wider rows stand straight.
-          h('div.path', seg.rows.map((row, i) => h('div.path-row', row.map((s) => node(s, row.length === 1 ? Math.round(Math.sin(i * 0.9) * 26) : 0))))),
-          // Step U3: the mock exams, at the end of the unit's trail.
-          exams.length ? h('div.unit-tools', exams.map((e) => h('button.btn.small.secondary', { type: 'button', onclick: () => app.go('exam', { id: e.id }) }, t('📝 Examen blanc : {title}', { title: e.title })))) : null);
-      })));
-    });
-    map.append(section);
+  const width = L.cols * CW + 16;
+  const height = TOP + L.rows * RH + 24;
+  const canvas = h('div.tree', { style: { width: `${width}px`, height: `${height}px` } });
+  // The bands of years, behind everything.
+  for (const band of L.bands) {
+    canvas.append(h(`div.band${band.year.id === p.year ? '.mine' : ''}#band-${String(band.year.id).replace('.', '-')}`, { 'data-year': band.year.id, style: { left: `${band.col0 * CW + 8}px`, width: `${band.cols * CW}px` } },
+      h('div.band-head', h('b', band.year.label), h('small', band.year.age), band.year.id === p.year ? h('span.band-you', t('ta classe')) : null)));
   }
-  main.append(map);
+  // The lanes of the units, with their name (it follows the scrolling).
+  for (const u of L.units) {
+    const skills = unitSkills(u.unit.id);
+    const done = skills.filter((s) => p.skills[s.id]?.mastered).length;
+    canvas.append(h(`div.lane#unit-${u.unit.id}`, { 'data-unit': u.unit.id, style: { '--unit': u.unit.color, left: `${u.col0 * CW + 12}px`, width: `${(u.col1 - u.col0 + 1) * CW - 8}px`, top: `${TOP + u.y * RH + 3}px`, height: `${u.rows * RH - 6}px` } },
+      h('button.lane-head', { type: 'button', onclick: () => openUnit(app, u.unit.id) },
+        h('span.lane-title', u.unit.title),
+        active.has(u.unit.id) ? h('small.unit-tag', t('en cours')) : null,
+        pinned === u.unit.id ? h('small.unit-tag', '📌') : null,
+        h('span.unit-count', `${done}/${skills.length} 👑`))));
+  }
+  // The lines: one path per hard requirement.
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('class', 'tree-edges');
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  for (const e of L.edges) {
+    const path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', edgePath(L.nodes[e.from], L.nodes[e.to]));
+    const ok = isSatisfied(p.skills[e.from]);
+    path.setAttribute('class', `edge${e.cross ? ' cross' : ''}${ok ? ' done' : ''}`);
+    path.setAttribute('data-from', e.from);
+    path.setAttribute('data-to', e.to);
+    if (!e.cross) path.style.setProperty('--unit', UNIT_COLOR[L.nodes[e.to].unit]);
+    svg.append(path);
+  }
+  canvas.append(svg);
+  for (const s of SKILLS) if (L.nodes[s.id]) canvas.append(node(s));
+  const scroller = h('div.tree-scroll', { tabindex: 0 }, canvas);
 
-  // The rail of years: tap a year, or drag along the rail, to jump there.
+  // The strip of years: tap a year to jump there.
   const rail = h('nav.year-rail', { 'aria-label': t('Aller à une année') });
-  const marks = mapBands().map((band) => {
-    const b = h(`button.rail-year${band.year.id === p.year ? '.mine' : ''}`, { type: 'button', 'data-year': band.year.id, title: band.year.label }, shortLabel(band.year));
-    rail.append(b);
-    return { year: band.year.id, b };
+  let zoom = 1;
+  const marks = L.bands.map((band) => {
+    const btn = h(`button.rail-year${band.year.id === p.year ? '.mine' : ''}`, { type: 'button', 'data-year': band.year.id, title: band.year.label, onclick: () => jump(band) }, shortLabel(band.year));
+    rail.append(btn);
+    return { band, b: btn };
   });
-  const sectionOf = (year) => map.querySelector(`[data-year="${year}"]`);
+  const light = (year) => marks.forEach((m) => m.b.classList.toggle('active', m.band.year.id === year));
   // Instant: the map is long, a smooth scroll over it would be slow.
-  const jump = (year) => {
-    const sec = sectionOf(year);
-    if (!sec) return;
-    const top = sec.getBoundingClientRect().top + window.scrollY - 64;
-    window.scrollTo({ top, behavior: 'instant' });
-    light(year);
+  const jump = (band) => {
+    // The top of what the band holds, so that something shows.
+    const rows = Object.values(L.nodes).filter((n) => n.band === band.year.id).map((n) => n.row);
+    scroller.scrollTo({ left: band.col0 * CW * zoom, top: Math.max(0, (Math.min(...rows) * RH - 8) * zoom), behavior: 'instant' });
+    light(band.year.id);
   };
-  const light = (year) => marks.forEach((m) => m.b.classList.toggle('active', m.year === year));
-  const markAt = (clientY) => {
-    let best = marks[0];
-    for (const m of marks) if (m.b.getBoundingClientRect().top <= clientY) best = m;
-    return best;
-  };
-  let dragging = false;
-  rail.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    rail.setPointerCapture(e.pointerId);
-    rail.classList.add('dragging');
-    jump(markAt(e.clientY).year);
-    e.preventDefault();
-  });
-  rail.addEventListener('pointermove', (e) => { if (dragging) jump(markAt(e.clientY).year); });
-  const stop = () => { dragging = false; rail.classList.remove('dragging'); };
-  rail.addEventListener('pointerup', stop);
-  rail.addEventListener('pointercancel', stop);
-  // Keyboard: the buttons work as links.
-  rail.addEventListener('click', (e) => { const b = e.target.closest('.rail-year'); if (b && e.detail === 0) jump(Number(b.dataset.year)); });
-  // The rail follows the scrolling: the band at the top of the screen.
   let ticking = false;
   const onScroll = () => {
-    if (ticking || dragging) return;
+    if (ticking) return;
     ticking = true;
     requestAnimationFrame(() => {
       ticking = false;
-      let cur = marks[0]?.year;
-      for (const m of marks) { const sec = sectionOf(m.year); if (sec && sec.getBoundingClientRect().top <= 140) cur = m.year; }
-      light(cur);
+      const x = scroller.scrollLeft / zoom + CW * 0.6;
+      let cur = marks[0];
+      for (const m of marks) if (m.band.col0 * CW <= x) cur = m;
+      light(cur.band.year.id);
     });
   };
-  window.addEventListener('scroll', onScroll, { passive: true });
+  scroller.addEventListener('scroll', onScroll, { passive: true });
+  // Dragging with the mouse moves the map (touch screens scroll by themselves).
+  let drag = null;
+  scroller.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return;
+    drag = { x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop };
+    scroller.setPointerCapture(e.pointerId);
+    scroller.classList.add('dragging');
+  });
+  scroller.addEventListener('pointermove', (e) => { if (drag) scroller.scrollTo({ left: drag.left - (e.clientX - drag.x), top: drag.top - (e.clientY - drag.y), behavior: 'instant' }); });
+  const stop = () => { drag = null; scroller.classList.remove('dragging'); };
+  scroller.addEventListener('pointerup', stop);
+  scroller.addEventListener('pointercancel', stop);
 
-  // Where to continue, always in reach: the rail's 📍 goes back to the
-  // current stop, and a floating « Continuer » shows once the big button
-  // at the top has scrolled away.
-  const toCurrent = () => root.querySelector('.node.current')?.scrollIntoView({ block: 'center' });
-  if (next) rail.prepend(h('button.rail-here', { type: 'button', title: t('Où j\'en suis'), 'aria-label': t('Où j\'en suis'), onpointerdown: (e) => e.stopPropagation(), onclick: toCurrent }, '📍'));
-  const float = h('div.cta-float', h('button.btn.primary', { type: 'button', onclick: () => app.go('lesson', { kind: next ? 'smart' : 'review' }) },
-    `▶ ${next ? t('Continuer') : t('Réviser')}`, nextSkill ? h('small', nextSkill.title) : null));
-  const seen = new IntersectionObserver(([e]) => float.classList.toggle('show', !e.isIntersecting));
-  seen.observe(cta);
+  // Where to continue, always in reach: 📍 goes back to the current stop.
+  const toCurrent = () => {
+    const el = scroller.querySelector('.node.current') || scroller.querySelector(`.band[data-year="${p.year}"]`);
+    el?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  };
+  // 🔍: the whole map small, to see where the branches lead; again to come back.
+  const zoomBtn = h('button.rail-tool', { type: 'button', title: t('Vue d\'ensemble'), 'aria-label': t('Vue d\'ensemble'), onclick: () => {
+    zoom = zoom === 1 ? 0.45 : 1;
+    canvas.style.zoom = zoom;
+    scroller.classList.toggle('small', zoom !== 1);
+    zoomBtn.textContent = zoom === 1 ? '🔍' : '🔎';
+    toCurrent();
+  } }, '🔍');
+  rail.prepend(h('button.rail-tool.rail-here', { type: 'button', title: t('Où j\'en suis'), 'aria-label': t('Où j\'en suis'), onclick: toCurrent }, '📍'), zoomBtn);
+  main.append(rail, scroller);
 
-  root.append(topBar(app), main, rail, float, bottomNav(app, 'home'));
+  root.append(topBar(app), main, bottomNav(app, 'home'));
   // Back on the map: straight to where the student goes on.
   toCurrent();
   onScroll();
-  return () => { window.removeEventListener('scroll', onScroll); seen.disconnect(); };
 }
+
+const UNIT_COLOR = Object.fromEntries(UNITS.map((u) => [u.id, u.color]));
 
 // The sheet of a unit: progress over all its years, pin, placement, its years.
 function openUnit(app, unitId) {
@@ -274,17 +245,24 @@ function openUnit(app, unitId) {
   const skills = unitSkills(unitId);
   const done = skills.filter((s) => p.skills[s.id]?.mastered).length;
   const pinned = pathState(p).pinned === unitId;
-  const years = [...new Set(skills.map((s) => bandOf(s.year)))].sort((a, b) => a - b);
+  const L = treeLayout();
+  const years = [...new Set(skills.map((s) => L.nodes[s.id]?.band ?? bandOf(s.year)))].sort((a, b) => a - b);
   let close;
+  // The first stop of the unit in that year.
   const goYear = (y) => {
     close();
-    const seg = document.querySelector(`[data-year="${y}"] [data-unit="${unitId}"]`);
-    seg?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const first = skills.find((s) => L.nodes[s.id]?.band === y);
+    document.querySelector(`[data-skill="${first?.id}"]`)?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
   };
   close = sheet(h('div.node-sheet', { style: { '--unit': u.color } },
     h('div.node-sheet-head', h('span.big-icon.unit-dot'), h('div', h('h3', u.title), h('p.muted', t('{done}/{total} étapes maîtrisées 👑', { done, total: skills.length })))),
     h('div.unit-years', years.map((y) => h('button.chip', { type: 'button', onclick: () => goYear(y) }, h('b', YEARS.find((x) => x.id === y).label)))),
-    done < skills.length ? h('div.unit-tools',
+    // An optional unit (the typing course) is not on the automatic path:
+    // no pin, no entry test; its stops are opened from the map.
+    u.optional ? h('p.note', t('Ce chapitre est facultatif : « Continuer » ne le propose jamais. Ouvre ses étapes ici, quand tu veux.')) : null,
+    unitId === 'clavier' ? h('div.unit-tools',
+      h('button.btn.small.secondary', { type: 'button', onclick: () => { close(); app.go('typing'); } }, t('⌨️ Mon clavier et la position des mains'))) : null,
+    done < skills.length && !u.optional ? h('div.unit-tools',
       h('button.btn.small.secondary', { type: 'button', onclick: () => { close(); pinBranch(p, unitId); app.save(); app.go('home'); } }, pinned ? t('Désépingler') : t('📌 Épingler cette branche')),
       // The entry test: places the student in the module, and opens it
       // from anywhere on the map (it also asks what it needs from others).
@@ -307,14 +285,26 @@ function openNode(app, id) {
   const st = p.skills[id];
   const unlocked = isUnlocked(p, id);
   const missing = missingPrereqs(p, id);
+  const unit = UNITS.find((u) => u.id === s.unit);
+  // The lines that lead to this stop light up while its sheet is open.
+  const lines = [...document.querySelectorAll(`.tree-edges .edge[data-to="${id}"]`)];
+  lines.forEach((l) => { l.classList.add('hl'); l.parentNode.append(l); });
+  let film = null;
   // A missing prerequisite leads to its own stop on the map.
   const goTo = (q) => {
     close();
-    document.querySelector(`[data-skill="${q}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    document.querySelector(`[data-skill="${q}"]`)?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
     setTimeout(() => openNode(app, q), 250);
   };
   let close;
   const go = (args) => { close(); app.go('lesson', args); };
+  // The explanation as a film, without starting a lesson.
+  const filmBox = h('div.film-box');
+  const filmBtn = hasScene(s.intro?.anim) ? h('button.btn.small.secondary.film-btn', { type: 'button', onclick: () => {
+    film = mountAnim(s.intro.anim, { profile: p });
+    if (film) { filmBtn.remove(); filmBox.append(film.el); }
+  } }, t('🎬 Voir l\'explication en image')) : null;
+  if (filmBtn) filmBox.append(filmBtn);
   close = sheet(h('div.node-sheet',
     h('div.node-sheet-head', h('span.big-icon', s.icon), h('div', h('h3', s.title), h('p.muted', s.desc))),
     st ? h('div.node-stats', starRow(stars(st)), h('span', t('Niveau {level}/5 · {name}', { level: st.level, name: t(LEVEL_NAMES[st.level]) })), h('span', t('{n} % maîtrisé', { n: Math.round(st.p * 100) }))) : null,
@@ -323,12 +313,14 @@ function openNode(app, id) {
     st?.spoiledBy && !st.mastered && SKILL_BY_ID[st.spoiledBy] ? h('p.note', t('🔁 À revoir : une erreur dans « {from} » vient de ce chapitre.', { from: SKILL_BY_ID[st.spoiledBy].title })) : null,
     st?.mastered ? h('p.note', memoryNote(st)) : null,
     tiredLevel(st) ? h('p.note.tired-note', t('🌙 Assez pour aujourd\'hui sur cette étape : ta mémoire travaille aussi pendant la nuit. Change de sujet, ou continue si tu veux.')) : null,
+    filmBtn ? filmBox : null,
     unlocked || isTester(p)
       ? h('button.btn.primary.wide', { onclick: () => go({ kind: 'skill', skill: id }) }, st?.mastered ? t('S\'entraîner encore') : t('S\'entraîner'))
       : null,
     unlocked ? null
       : h('div.note', h('p', isTester(p) ? t('🔓 Mode test. Le parcours demanderait d\'abord :') : t('🔒 Il faut d\'abord :')), h('div.missing-list', missing.map((q) => h('button.btn.small.secondary', { type: 'button', onclick: () => goTo(q) }, `${SKILL_BY_ID[q].icon} ${SKILL_BY_ID[q].title}`))),
         // Or prove it: the module's entry test opens it if the student knows enough.
-        h('p.muted.small', t('Tu connais déjà tout ça ? Fais le test d\'entrée :')),
-        h('button.btn.small.primary', { type: 'button', onclick: () => { close(); app.go('skim', { unit: s.unit }); } }, t('🧪 Test d\'entrée : {unit}', { unit: UNITS.find((u) => u.id === s.unit).title })))));
+        unit.optional ? null : h('p.muted.small', t('Tu connais déjà tout ça ? Fais le test d\'entrée :')),
+        unit.optional ? null : h('button.btn.small.primary', { type: 'button', onclick: () => { close(); app.go('skim', { unit: s.unit }); } }, t('🧪 Test d\'entrée : {unit}', { unit: unit.title })))),
+  { onClose: () => { film?.destroy(); lines.forEach((l) => l.classList.remove('hl')); } });
 }

@@ -10,7 +10,7 @@ export function idleDelay(item) {
   const def = SKILL_BY_ID[item.skill];
   if (['recipe', 'problem', 'lines', 'code', 'blocks', 'table', 'matrix', 'plot', 'domain'].includes(item.type)) return 90;
   if ((def?.year ?? 0) >= 12) return 90;
-  if (item.type === 'fact' || item.type === 'mcq' || item.type === 'convtable' || item.mode === 'guided' || item.mode === 'tap') return 30;
+  if (item.type === 'fact' || item.type === 'mcq' || item.type === 'convtable' || item.type === 'typing' || item.mode === 'guided' || item.mode === 'tap') return 30;
   if ((item.level ?? 1) <= 2 || (def?.year ?? 0) <= 9) return 30;
   return 60;
 }

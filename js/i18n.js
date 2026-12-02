@@ -80,7 +80,7 @@ export function localize(obj, fields) {
   return obj;
 }
 // Inside nested data (intro cards), these keys hold math, not prose.
-const MATH_KEYS = new Set(['math', 'cas', 'tex', 'expr', 'id', 'solve', 'solveOpts', 'figure', 'start', 'expected', 'answer']);
+const MATH_KEYS = new Set(['anim', 'math', 'cas', 'tex', 'expr', 'id', 'solve', 'solveOpts', 'figure', 'start', 'expected', 'answer']);
 
 export function setLang(id) {
   try { localStorage.setItem(KEY, id); } catch { /* ignore */ }

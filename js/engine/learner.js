@@ -466,7 +466,8 @@ export function practiceSkill(profile, id) {
 }
 
 export function dueSkills(profile, t = now()) {
-  return SKILLS.map((s) => s.id)
+  // Optional skills (the typing course) are never brought by a review.
+  return SKILLS.filter((s) => !s.optional).map((s) => s.id)
     .filter((id) => profile.skills[id] && isDue(profile.skills[id], t))
     .sort((a, b) => profile.skills[a].due - profile.skills[b].due);
 }
@@ -484,7 +485,7 @@ export function adoptNewSkills(profile) {
     if (profile.skills[s.id]) return;
     changed = true;
     const st = skillState(profile, s.id);
-    if (s.year < profile.year) {
+    if (s.year < profile.year && !s.optional) {
       Object.assign(st, {
         p: MASTERY_P, level: 4, introduced: true, testedOut: true, mastered: true, interval: 1, due: now() + i * 1000,
       });
@@ -498,6 +499,8 @@ export function adoptNewSkills(profile) {
 // sends the skill back onto the path.
 function markKnown(profile, id, i) {
   const st = skillState(profile, id);
+  // An optional skill (the typing course) is never known without being done.
+  if (isOptional(id)) return;
   Object.assign(st, {
     p: Math.max(st.p, MASTERY_P), level: Math.max(st.level, 4), introduced: true,
     testedOut: true, mastered: true, interval: 1, due: now() + i * 1000,

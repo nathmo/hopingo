@@ -1,9 +1,6 @@
 /* Tools added after student feedback (2026-12): the conversion table,
    the idle nudge, and the typing course. */
 
-/* ---------- bottom navigation with six items ---------- */
-.nav-item { padding: 4px 8px; }
-
 /* ---------- idle nudge ---------- */
 .idle-help { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: #fff8e1; border: 2px solid #ffe08a; animation: pop .3s ease-out; }
 .idle-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
@@ -80,3 +77,77 @@
 @media (min-width: 900px) {
   #app.screen-typing { max-width: 900px; }
 }
+
+/* ---------- the map as a tree on its side (home.js, tree-layout.js) ---------- */
+#app.screen-home { max-width: none; height: 100dvh; overflow: hidden; }
+#app.screen-home .topbar { max-width: none; }
+#app.screen-home .bottomnav { max-width: none; }
+.screen-home .home { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 0 calc(62px + env(safe-area-inset-bottom)); }
+.screen-home .home > * { flex: none; margin-left: 12px; margin-right: 12px; }
+.screen-home .cta { flex-direction: row; gap: 8px; margin: 2px 12px 8px; }
+.screen-home .cta .btn.big { flex: 1 1 0; min-width: 0; padding-top: 8px; padding-bottom: 8px; }
+.screen-home .cta .btn.big small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-home .cta .btn.secondary { flex: none; padding-left: 12px; padding-right: 12px; }
+.screen-home .year-rail {
+  position: static; transform: none; flex-direction: row; align-items: center; gap: 2px; overflow-x: auto; touch-action: auto;
+  border-radius: 12px; padding: 3px 4px; margin-bottom: 6px; scrollbar-width: none;
+}
+.screen-home .rail-year { flex: none; font-size: .78rem; padding: 5px 8px; }
+.rail-tool { flex: none; border: none; background: var(--violet-soft); border-radius: 8px; font-size: 1rem; padding: 4px 8px; margin: 0 2px 0 0; }
+.screen-home .tree-scroll { flex: 1; min-height: 0; margin: 0; overflow: auto; background: #fbfbfe; border-top: 2px solid var(--line); overscroll-behavior: contain; cursor: grab; outline: none; }
+.tree-scroll.dragging { cursor: grabbing; user-select: none; }
+.tree { position: relative; }
+.tree .band { position: absolute; top: 0; bottom: 0; margin: 0; border-left: 2px dashed var(--line); }
+.tree .band:nth-child(even) { background: rgba(124, 92, 255, .035); }
+.tree .band.mine { background: rgba(124, 92, 255, .09); }
+.tree .band-head { position: sticky; top: 0; z-index: 4; height: 30px; padding: 4px 10px; border-bottom: 2px solid var(--line); background: rgba(255, 255, 255, .93); flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.tree .band-head b { font-size: 1.05rem; }
+.lane { position: absolute; border-radius: 16px; background: color-mix(in srgb, var(--unit) 7%, transparent); border: 1.5px solid color-mix(in srgb, var(--unit) 22%, transparent); pointer-events: none; }
+.lane-head { pointer-events: auto; position: sticky; left: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: min(100%, 320px); margin: 3px 4px; border: none; border-radius: 999px; background: var(--unit); color: #fff; font-weight: 800; font-size: .72rem; padding: 2px 10px; white-space: nowrap; z-index: 3; }
+.lane-title { overflow: hidden; text-overflow: ellipsis; }
+.lane-head .unit-count, .lane-head .unit-tag { font-size: .68rem; opacity: .95; }
+.tree-edges { position: absolute; left: 0; top: 0; pointer-events: none; }
+.edge { fill: none; stroke: color-mix(in srgb, var(--unit) 38%, #d9d9e3); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.edge.done { stroke: var(--unit); }
+.edge.cross { stroke: #c5c8d6; stroke-width: 1.4; stroke-dasharray: 5 5; opacity: .55; }
+.edge.cross.done { stroke: #868e96; opacity: .7; }
+.edge.hl { stroke: var(--violet-dark) !important; stroke-width: 4.5 !important; opacity: 1 !important; stroke-dasharray: none; }
+.tree-node { position: absolute; width: 112px; display: flex; flex-direction: column; align-items: center; padding-top: 22px; z-index: 2; pointer-events: none; }
+.tree-node > * { pointer-events: auto; }
+.tree-node .node { width: 56px; height: 56px; font-size: 1.05rem; background: var(--unit); letter-spacing: -.02em; }
+.tree-node .node.locked { background: #d9d9e3; }
+.tree-node .node.mastered { background: var(--gold); }
+.tree-node .node.repair { background: var(--orange); }
+.tree-node .stars { font-size: .62rem; margin: 3px 0 0; line-height: 1; }
+.tree-node .node-label { font-size: .68rem; line-height: 1.15; max-width: 108px; max-height: 2.3em; overflow: hidden; margin-top: 1px; background: rgba(251, 251, 254, .82); border-radius: 4px; padding: 0 2px; }
+.tree-node .node-tip { top: -6px; z-index: 3; }
+.tree-node[class*="tired-"] { filter: grayscale(.6); opacity: .6; }
+.tree-scroll.small .node-label, .tree-scroll.small .stars { visibility: hidden; }
+.tree-scroll.small .lane-head { font-size: 1.5rem; padding: 4px 16px; max-width: none; }
+.tree-scroll.small .band-head b { font-size: 1.9rem; }
+.tree-scroll.small .band-head { height: 46px; }
+.tree-scroll.small .band-head small, .tree-scroll.small .band-you { display: none; }
+
+/* ---------- animated explanations (anim.js) ---------- */
+.anim { margin: 12px auto; max-width: 560px; border-radius: 16px; overflow: hidden; background: #1b1d2e; color: #f1f3f5; box-shadow: 0 3px 0 #0d0e18; }
+.anim-stage { background: #1b1d2e; }
+.anim-svg { display: block; width: 100%; height: auto; font-family: ui-rounded, "Nunito", system-ui, sans-serif; }
+.anim-cap { min-height: 4.4em; padding: 8px 14px 4px; font-size: .98rem; line-height: 1.45; }
+.anim-cap b { color: #ffd43b; }
+.anim-cap .m-frac { vertical-align: middle; font-size: .9em; }
+.anim-ctl { display: flex; align-items: center; gap: 8px; padding: 6px 12px 10px; }
+.anim-btn { border: none; border-radius: 10px; background: #2f3350; color: #f1f3f5; font-weight: 800; min-width: 40px; height: 34px; }
+.anim-btn.main { background: var(--violet); min-width: 52px; }
+.anim-btn:disabled { opacity: .35; }
+.anim-dots { display: flex; gap: 5px; margin-left: auto; }
+.anim-dot { width: 9px; height: 9px; border-radius: 50%; background: #3b3f5c; }
+.anim-dot.on { background: #ffd43b; }
+.anim.anim-typing { background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--line); border: 2px solid var(--line); padding: 8px; }
+.anim-typing .anim-cap { min-height: 0; }
+.anim-typing .anim-cap b { color: inherit; }
+.film-box { margin: 10px 0; }
+.film-btn { display: inline-flex; }
+.sheet .anim { max-width: 480px; }
+/* A typing line inside a lesson. */
+.exercise .tk-text { margin-bottom: 4px; font-size: 1.5rem; }
+.exercise .tk-board { max-width: 760px; margin: 8px auto; }

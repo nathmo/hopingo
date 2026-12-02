@@ -39,6 +39,8 @@ import { mountCode } from './code-input.js';
 import { mountReadtable } from './readtable.js';
 import { mountRecipe } from './recipe.js';
 import { mountConvtable } from './convtable.js';
+import { mountTyping } from './typing-item.js';
+import './anim-scenes.js';
 
 const M = (s) => `<span class="m">${renderText(s)}</span>`;
 
@@ -112,6 +114,8 @@ MOUNTS.readtable = (item, ctx, body) => mountReadtable(item, ctx, body);
 // Physics: the 6-step problem (js/ui/recipe.js).
 MOUNTS.recipe = (item, ctx, body) => mountRecipe(item, ctx, body, { explainRule, solutionHtml });
 // The conversion table of lengths, areas and volumes (js/ui/convtable.js).
+// The typing course: one line to type (js/ui/typing-item.js).
+MOUNTS.typing = (item, ctx, body) => mountTyping(item, ctx, body);
 MOUNTS.convtable = (item, ctx, body) => mountConvtable(item, ctx, body, { wrongOutcome });
 
 // ---------- multiple choice ----------
