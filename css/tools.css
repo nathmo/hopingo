@@ -1,0 +1,82 @@
+/* Tools added after student feedback (2026-12): the conversion table,
+   the idle nudge, and the typing course. */
+
+/* ---------- bottom navigation with six items ---------- */
+.nav-item { padding: 4px 8px; }
+
+/* ---------- idle nudge ---------- */
+.idle-help { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: #fff8e1; border: 2px solid #ffe08a; animation: pop .3s ease-out; }
+.idle-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.idle-help .intro-rule { font-size: .95rem; }
+
+/* ---------- conversion table ---------- */
+.ct-wrap { overflow-x: auto; margin: 12px 0 6px; padding-bottom: 4px; }
+.ct-table { border-collapse: collapse; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.ct-th { min-width: 2.2rem; padding: 6px 4px; background: var(--violet-soft); color: var(--violet-dark); font-weight: 800; border: 2px solid var(--violet); cursor: pointer; user-select: none; }
+.ct-th.lit, .ct-cell.lit { background: #fff3bf; }
+.ct-th.blank { background: #fff; border-style: dashed; }
+.ct-select { font: inherit; font-weight: 800; border: none; background: transparent; color: var(--violet-dark); padding: 2px; }
+.ct-litres .ct-l { font-size: .72rem; color: var(--muted); text-align: center; padding: 1px 0; border-left: 1px dotted var(--line); }
+.ct-cell { position: relative; width: 2.2rem; min-width: 2.2rem; height: 2.6rem; text-align: center; font-size: 1.35rem; font-weight: 800; border: 1px solid #c9c3f0; background: #fff; cursor: pointer; user-select: none; }
+.ct-cell.unit-end { border-right: 2px solid var(--violet); }
+.ct-cell.active { outline: 3px solid var(--violet); outline-offset: -3px; background: var(--violet-soft); }
+/* The comma sits on the right border of its cell. */
+.ct-cell.comma::after { content: ','; position: absolute; right: -6px; bottom: -2px; color: var(--red); font-size: 1.9rem; font-weight: 900; line-height: 1; z-index: 2; }
+.ct-tools { justify-content: center; }
+.ct-comma-btn.on { background: var(--red-soft); color: var(--red-dark); }
+.ct-help { text-align: center; min-height: 2.4em; }
+.ct-answer-row { align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ct-from { font-weight: 700; font-size: 1.2rem; }
+.ct-answer { min-width: 7rem; min-height: 2.8rem; padding: 6px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; cursor: text; }
+.ct-answer.focus { border-color: var(--violet); }
+.ct-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.ct-correction .ct-cell { cursor: default; }
+
+/* ---------- typing course ---------- */
+.typing-page h1 { font-size: 1.4rem; }
+.tk-lessons { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.tk-lesson { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); box-shadow: var(--shadow); }
+.tk-lesson.done { border-color: var(--green); }
+.tk-lesson.locked { opacity: .5; cursor: not-allowed; }
+.tk-num { width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--violet-soft); color: var(--violet-dark); display: grid; place-items: center; font-weight: 800; flex: none; }
+.tk-title { flex: 1; font-weight: 700; }
+.tk-keys { font-family: ui-monospace, monospace; font-weight: 800; background: #f1f3f5; padding: 2px 8px; border-radius: 8px; }
+.tk-best { display: flex; flex-direction: column; align-items: flex-end; font-size: .8rem; color: var(--muted); }
+.tk-board { margin: 12px 0; }
+.tk-svg { width: 100%; height: auto; display: block; }
+.tk-key rect { fill: #f1f3f5; stroke: #ced4da; stroke-width: 1.5; transition: fill .15s; }
+.tk-key.special rect { fill: #e9ecef; }
+.tk-label { font: 700 17px ui-rounded, system-ui, sans-serif; fill: #343a40; pointer-events: none; }
+.tk-shift { font: 600 10px system-ui, sans-serif; fill: #868e96; pointer-events: none; }
+.tk-bump { fill: #495057; }
+/* One colour per finger, as on the keyboards of typing courses. */
+.tk-key.f-LP rect { fill: #ffd6d6; } .tk-key.f-LR rect { fill: #ffe5c2; } .tk-key.f-LM rect { fill: #fdf6b2; } .tk-key.f-LI rect { fill: #d3f9d8; }
+.tk-key.f-RI rect { fill: #c5f6fa; } .tk-key.f-RM rect { fill: #d0ebff; } .tk-key.f-RR rect { fill: #e5dbff; } .tk-key.f-RP rect { fill: #fcc2d7; }
+.tk-key.f-T rect { fill: #e9ecef; }
+.tk-key.next rect { stroke: var(--violet-dark); stroke-width: 4; animation: tk-pulse 1s ease-in-out infinite; }
+.tk-key.bad rect { fill: var(--red) !important; }
+@keyframes tk-pulse { 50% { stroke-width: 1.5; } }
+.tk-hands { pointer-events: none; }
+.tk-palm { fill: rgba(240, 190, 150, .45); stroke: rgba(170, 110, 70, .5); stroke-width: 2; }
+.tk-finger line { stroke: rgba(240, 190, 150, .6); }
+.tk-finger .tk-nail { fill: rgba(255, 240, 230, .9); }
+.tk-finger.active line { stroke: rgba(124, 92, 255, .8); }
+.tk-finger.active .tk-nail { fill: #fff; }
+.tk-step { padding: 12px 14px; border-radius: var(--radius); background: var(--violet-soft); line-height: 1.45; min-height: 4.5em; }
+.tk-new { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.tk-new kbd { display: inline-block; min-width: 2rem; padding: 4px 8px; border-radius: 8px; border: 2px solid #adb5bd; border-bottom-width: 4px; background: #fff; font: 800 1.1rem ui-monospace, monospace; text-align: center; }
+.tk-run-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tk-run-head b { flex: 1; }
+.tk-stats { font-weight: 800; color: var(--violet-dark); }
+.tk-text { margin-top: 10px; padding: 12px; border-radius: var(--radius); background: #fff; border: 2px solid var(--line); font: 600 1.35rem/1.7 ui-monospace, "SF Mono", Menlo, monospace; max-height: 9.5em; overflow-y: auto; }
+.tk-line { white-space: pre-wrap; word-break: break-all; }
+.tk-ch { border-radius: 4px; }
+.tk-ch.ok { color: var(--green-dark); }
+.tk-ch.cur { background: var(--violet); color: #fff; }
+.tk-ch.cur.bad { background: var(--red); animation: shake .25s; }
+.tk-hint { text-align: center; min-height: 1.5em; }
+/* The field that receives the keys: on the page (for phones), unseen. */
+.tk-sink { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
+@media (min-width: 900px) {
+  #app.screen-typing { max-width: 900px; }
+}

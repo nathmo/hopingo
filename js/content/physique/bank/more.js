@@ -1,9 +1,86 @@
 // More situations on the same formulas (format: js/content/physique/problems.js):
-// a spring, the croissant climb (efficiency), a water heater, a phone battery.
+// a spring, the croissant climb (efficiency), a water heater, a phone battery;
+// from the homework of 2026-11: the oil drum (pounds, US gallons, a density
+// per cubic foot), the crane and the pump of a well.
 
 const g = { value: 10, units: ['N/kg'] };
 
 export default [
+  {
+    id: 'fut', domain: 'meca', title: 'Le fût d\'huile',
+    formulas: ['m = ρ V'],
+    decoys: ['E = m g h', 'P = E/t', 'E = 1/2 m v^2'],
+    bridges: [],
+    quantities: {
+      m: { min: 90, max: 200, step: 0.5, units: ['kg', 'lb'] },
+      ρ: { min: 900, max: 930, step: 10, units: ['kg/m^3'] },
+      V: { min: 0.05, max: 0.3, step: 0.0001, units: ['m^3', 'L', 'gal'] },
+    },
+    cases: [
+      {
+        find: 'V', given: ['m', 'ρ'], answerUnit: 'L',
+        text: 'Un fût contient {m} d\'huile d\'olive. La masse volumique de l\'huile d\'olive est {ρ}. Quel volume d\'huile le fût contient-il, en litres ? (1 lb = 0,454 kg)',
+        lines: ['V = m/ρ'],
+      },
+      {
+        find: 'V', given: ['m', 'ρ'], answerUnit: 'gal', minLevel: 3,
+        text: 'Un fût contient {m} d\'huile d\'olive. La masse volumique de l\'huile d\'olive est {ρ}. Combien de gallons (US) d\'huile le fût contient-il ? (1 lb = 0,454 kg ; 1 gal = 3,79 L. Un grand fût standard contient environ 55 gallons.)',
+        lines: ['V = m/ρ'],
+      },
+      {
+        find: 'V', given: ['m', 'ρ'], answerUnit: 'L', minLevel: 4,
+        quantities: { ρ: { min: 900, max: 930, step: 1, units: ['kg/ft^3'] }, m: { min: 90, max: 200, step: 0.5, units: ['lb'] } },
+        text: 'Un fût contient {m} d\'huile d\'olive. Une vieille table américaine donne sa masse volumique : {ρ} (kilogrammes par pied cube). Quel volume d\'huile le fût contient-il, en litres ? (1 lb = 0,454 kg ; 1 ft = 30,48 cm : attention, le facteur se met au cube.)',
+        lines: ['V = m/ρ'],
+      },
+    ],
+  },
+  {
+    id: 'grue', domain: 'meca', title: 'La grue',
+    formulas: ['E = m g h', 'P = E/t'],
+    decoys: ['E = 1/2 m v^2', 'E = m c ΔT', 'P = U I'],
+    bridges: ['E'],
+    quantities: {
+      m: { min: 200, max: 2000, step: 10, units: ['kg', 't'] },
+      g,
+      h: { min: 5, max: 40, step: 1, units: ['m'] },
+      t: { min: 10, max: 120, step: 1, units: ['s', 'min'] },
+      P: { min: 100, max: 1e5, step: 10, units: ['W', 'kW'] },
+    },
+    cases: [
+      {
+        find: 'P', given: ['m', 'g', 'h', 't'],
+        text: 'Une grue soulève une charge de {m} à une hauteur de {h} en {t}, à vitesse constante. Quelle est la puissance utile de la grue ?',
+        lines: ['P = E/t', 'P = (m g h)/t'],
+      },
+      {
+        find: 'P', given: ['m', 'g', 'h', 't'], answerUnit: 'kW', minLevel: 3,
+        text: 'Une grue soulève une charge de {m} à une hauteur de {h} en {t}, à vitesse constante. Quelle est sa puissance utile, en kW ?',
+        lines: ['P = E/t', 'P = (m g h)/t'],
+      },
+    ],
+  },
+  {
+    id: 'puits', domain: 'meca', title: 'La pompe du puits',
+    formulas: ['m = ρ V', 'E = m g h', 'P = E/t'],
+    decoys: ['E = 1/2 m v^2', 'P = U I', 'E = m c ΔT'],
+    bridges: ['m', 'E'],
+    quantities: {
+      ρ: { value: 1000, units: ['kg/m^3'] },
+      V: { min: 0.5, max: 5, step: 0.1, units: ['m^3', 'L'] },
+      g,
+      h: { min: 5, max: 40, step: 1, units: ['m'] },
+      t: { min: 120, max: 1800, step: 60, units: ['s', 'min'] },
+      P: { min: 10, max: 2e4, step: 1, units: ['W', 'kW'] },
+    },
+    cases: [
+      {
+        find: 'P', given: ['ρ', 'V', 'g', 'h', 't'],
+        text: 'Une pompe remonte {V} d\'eau d\'un puits profond de {h} en {t}. Quelle est sa puissance utile ?',
+        lines: ['P = (m g h)/t', 'P = (ρ V g h)/t'],
+      },
+    ],
+  },
   {
     id: 'catapulte', domain: 'meca', title: 'La catapulte à ressort',
     formulas: ['E = 1/2 k x^2', 'E = 1/2 m v^2'],

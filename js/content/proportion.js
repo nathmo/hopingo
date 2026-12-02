@@ -5,6 +5,7 @@
 import { answerItem, mcqItem, mathHtml } from './items.js';
 import { gcd } from '../math/rational.js';
 import { t } from '../i18n.js';
+import { TABLES, LITRES, place, convert, unitCell } from '../math/convtable.js';
 
 const fix = (x) => Math.round(x * 1e9) / 1e9;
 const dec = (x) => {
@@ -375,10 +376,75 @@ function convertItem(skill, level, rng, table, { maxSteps = 2, kind = 'linear' }
   });
 }
 
-GEN['u-length'] = (level, rng) => convertItem('u-length', level, rng, LENGTH, { maxSteps: level <= 2 ? 1 : 4 });
+// ---------- Le tableau de conversion ----------
+
+// Units of each table the questions use (with the capacities of volumes).
+const CT_UNITS = {
+  length: ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'],
+  area: ['km²', 'ha', 'a', 'm²', 'dm²', 'cm²', 'mm²'],
+  volume: ['m³', 'dm³', 'cm³', 'L', 'dL', 'cL', 'mL', 'hL'],
+};
+// [kind, prefilled start, blank headers, largest number of steps] by level.
+const CT_LEVELS = {
+  1: ['length', true, 0, 3],
+  2: ['length', false, 1, 4],
+  3: ['area', false, 1, 2],
+  4: ['volume', false, 1, 6],
+  5: [null, false, 3, 6],
+};
+
+// A question on the conversion table (item type « convtable »).
+export function convTableItem(skill, level, rng, kindOver = null) {
+  const [k0, prefill, nBlanks, maxSteps] = CT_LEVELS[level];
+  const kind = kindOver || k0 || rng.pick(['area', 'volume']);
+  const units = CT_UNITS[kind];
+  for (let i = 0; i < 300; i++) {
+    const from = rng.pick(units);
+    const to = rng.pick(units);
+    const shift = unitCell(kind, to) - unitCell(kind, from);
+    if (from === to || shift === 0 || Math.abs(shift) > maxSteps * (kind === 'length' ? 1 : TABLES[kind].sub)) continue;
+    const x = level <= 1 ? rng.int(2, 95) : rng.pick([rng.int(2, 95), rng.int(11, 999) / 10, rng.int(101, 9999) / 100, rng.int(2, 9) / 10]);
+    const xText = String(fix(x)).replace('.', ',');
+    if (!place(kind, from, xText)) continue;
+    const c = convert(kind, from, xText, to);
+    if (!c || c.text.replace(',', '').length > 9) continue;
+    const value = fix(Number(c.text.replace(',', '.')));
+    // Blank headers: never all of them, and not the two units of the question.
+    const heads = TABLES[kind].units;
+    const keep = new Set([from, to].map((u) => heads.indexOf(kind === 'area' ? ({ ha: 'hm²', a: 'dam²' }[u] || u) : u)).filter((i) => i >= 0));
+    const blanks = rng.shuffle([...heads.keys()].filter((j) => !keep.has(j))).slice(0, nBlanks).sort((a, b) => a - b);
+    // Traps: the comma moved the other way; one place per column for areas and volumes.
+    const traps = [[fix(x * 10 ** -shift), 'convert_wrong_direction']];
+    if (kind !== 'length' && Number.isInteger(shift / TABLES[kind].sub)) traps.push([fix(x * 10 ** (shift / TABLES[kind].sub)), kind === 'area' ? 'area_factor_10' : 'volume_factor_10']);
+    const kept = traps.filter(([v]) => Number.isFinite(v) && v > 0 && Math.abs(v - value) > 1e-9);
+    const litres = kind === 'volume';
+    return {
+      skill, level, type: 'convtable', kind, prefill, litres,
+      prompt: prefill
+        ? t('Le nombre est déjà dans le tableau. Déplace la virgule pour convertir : {x} {from} = … {to}', { x: xText, from, to })
+        : t('Utilise le tableau de conversion : {x} {from} = … {to}', { x: xText, from, to }),
+      from, to, x: xText, xText, value, expected: c.text,
+      blanks, choices: [...heads],
+      traps: kept.map(([v, rule]) => ({ value: v, rule })),
+      baits: [...new Set(kept.map(([, r]) => r))],
+      solution: [{ math: `${plain(x)}×${plain(10 ** shift)}`, note: t('La virgule se déplace de {n} case(s) vers la {dir} : {x} {from} = {y} {to}.', { n: Math.abs(shift), dir: shift > 0 ? t('droite') : t('gauche'), x: xText, from, y: c.text, to }) }],
+      expectedHtml: `${c.text} ${to}`,
+      expectedSec: 45 + 10 * nBlanks,
+      key: `${skill}:ct:${kind}:${from}>${to}:${xText}`,
+    };
+  }
+  return convTableItem(skill, level, rng, 'length');
+}
+
+GEN['u-table'] = (level, rng) => convTableItem('u-table', level, rng);
+
+// Lengths, areas and volumes also come as the conversion table (levels 1-3).
+const withTable = (skill, kind, gen) => (level, rng) => (level <= 3 && rng.chance(0.3) ? convTableItem(skill, level, rng, kind) : gen(level, rng));
+
+GEN['u-length'] = withTable('u-length', 'length', (level, rng) => convertItem('u-length', level, rng, LENGTH, { maxSteps: level <= 2 ? 1 : 4 }));
 GEN['u-mass'] = (level, rng) => convertItem('u-mass', level, rng, rng.chance(0.5) ? MASS : CAPACITY, { maxSteps: level <= 2 ? 1 : 3 });
-GEN['u-area'] = (level, rng) => convertItem('u-area', level, rng, level <= 2 ? AREA.slice(3) : AREA, { maxSteps: level <= 3 ? 1 : 2, kind: 'area' });
-GEN['u-volume'] = (level, rng) => convertItem('u-volume', level, rng, level <= 2 ? [VOLUME[0], VOLUME[2], VOLUME[6]] : VOLUME, { maxSteps: level <= 3 ? 2 : 4, kind: 'volume' });
+GEN['u-area'] = withTable('u-area', 'area', (level, rng) => convertItem('u-area', level, rng, level <= 2 ? AREA.slice(3) : AREA, { maxSteps: level <= 3 ? 1 : 2, kind: 'area' }));
+GEN['u-volume'] = withTable('u-volume', 'volume', (level, rng) => convertItem('u-volume', level, rng, level <= 2 ? [VOLUME[0], VOLUME[2], VOLUME[6]] : VOLUME, { maxSteps: level <= 3 ? 2 : 4, kind: 'volume' }));
 
 GEN['u-time'] = (level, rng) => {
   if (level === 1) {
@@ -478,6 +544,29 @@ GEN['u-imperial'] = (level, rng) => {
   return rounded('u-imperial', level, t('Un aquarium mesure {l} × {w} × {h} pouces (1 pouce = 2,54 cm). Combien de litres contient-il ?', { l, w, h: hgt }), L, 0, 'L',
     [{ exact: (l * w * hgt * INCH) / 1000, rule: 'imperial_linear_factor' }, { exact: (l * w * hgt) / 1000, rule: 'convert_wrong_direction' }],
     [{ math: `${l}×${w}×${hgt}`, note: t('= {n} pouces³', { n: l * w * hgt }) }, { math: '2,54^3', note: t('1 pouce³ = 2,54³ cm³ ≈ 16,39 cm³') }, { math: `${l * w * hgt}×16,387÷1000`, note: `≈ ${Math.round(L)} L` }], `aq:${l}:${w}:${hgt}`);
+};
+
+// From the homework of 2026-11: a board given in inches and in feet, and
+// square inches into mm² (the factor squared).
+const imperial = GEN['u-imperial'];
+GEN['u-imperial'] = (level, rng) => {
+  if (level === 2 && rng.chance(0.35)) {
+    const a = rng.pick([18, 20, 24, 26, 30, 36]);
+    const b = rng.pick([2, 3, 4]);
+    const m2 = a * INCH / 100 * b * FOOT / 100;
+    return rounded('u-imperial', level, t('Une planche rectangulaire mesure {a} pouces sur {b} pieds (1 pouce = 2,54 cm, 1 pied = 30,48 cm). Quelle est son aire en m² ?', { a, b }), m2, 2, 'm²',
+      [{ exact: a * b * 0.0254, rule: 'imperial_linear_factor' }],
+      [{ math: `${a}×0,0254`, note: t('{n} pouces = {m} m', { n: a, m: dec(a * 0.0254) }) }, { math: `${b}×0,3048`, note: t('{n} pieds = {m} m', { n: b, m: dec(b * 0.3048) }) },
+        { math: `${plain(a * 0.0254)}×${plain(b * 0.3048)}`, note: t('Chaque côté en mètres d\'abord, puis on multiplie.') }], `board:${a}:${b}`);
+  }
+  if (level === 4 && rng.chance(0.35)) {
+    const n = rng.pick([2, 3, 5, 8, 12]);
+    const mm2 = n * 25.4 * 25.4;
+    return rounded('u-imperial', level, t('Convertis {n} pouces² en mm² (1 pouce = 25,4 mm).', { n }), mm2, 0, 'mm²',
+      [{ exact: n * 25.4, rule: 'imperial_linear_factor' }, { exact: n * 254, rule: 'imperial_linear_factor' }],
+      [{ math: '25,4^2', note: t('1 pouce² = 25,4 mm × 25,4 mm = 645,16 mm²') }, { math: `${n}×645,16`, note: `≈ ${Math.round(mm2)} mm²` }], `in2:${n}`);
+  }
+  return imperial(level, rng);
 };
 
 // ---------- Notation scientifique et unités ----------

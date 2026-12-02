@@ -164,6 +164,15 @@ const CALCUL = [
       example: [{ math: '36×25', note: '= 3 600 ÷ 4 = 900' }],
     },
   },
+  {
+    id: 'cm-physcalc', unit: 'calcul', year: 10, prereqs: ['frac-div', 'pow-priority'], icon: '÷½',
+    title: 'Calculs de physique sans calculatrice',
+    desc: 'Diviser par ½ ou par 0,25, ½ · m · v², racines simples.',
+    intro: {
+      rule: 'Diviser par ½ (ou par 0,5), c\'est <b>multiplier par 2</b> ; diviser par 0,25, c\'est multiplier par 4. Diviser par une fraction, c\'est multiplier par son inverse.<br>Dans ½ · m · v², seul v est au carré : ½ · 4 · 3² = ½ · 4 · 9 = <b>18</b>.',
+      example: [{ math: '6÷(1/2)', note: '= 6 × 2 = 12' }],
+    },
+  },
 ];
 
 const FRACTIONS = [
@@ -504,6 +513,15 @@ const UNITES = [
     intro: {
       rule: 'Chaque unité vaut 10 fois la suivante : 1 m = 10 dm = 100 cm = 1 000 mm, et 1 km = 1 000 m.<br>Vers une unité plus petite, le nombre grandit.',
       example: [{ math: '3,4×1000', note: '3,4 km = 3 400 m' }],
+    },
+  },
+  {
+    id: 'u-table', unit: 'unites', year: 7, prereqs: ['u-length'], icon: '▦',
+    title: 'Le tableau de conversion',
+    desc: 'Un chiffre par case, la virgule après la colonne de l\'unité.',
+    intro: {
+      rule: 'Dans le tableau, chaque colonne est une unité, de la plus grande à la plus petite. Le chiffre des unités va dans la colonne de l\'unité, et la virgule <b>juste après</b>.<br>Pour convertir, on déplace la virgule après la colonne de l\'autre unité, et on complète par des zéros.<br>Aires : <b>2 cases</b> par unité (facteur 100). Volumes : <b>3 cases</b> par unité (facteur 1 000), et 1 L = 1 dm³.',
+      example: [{ math: '3,45×100', note: '3,45 m = 345 cm : la virgule avance de 2 colonnes' }],
     },
   },
   {

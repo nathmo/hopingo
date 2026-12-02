@@ -11,15 +11,22 @@
 // before the search moves down. From BA1 on (spec §8.4), the first
 // placement searches the school and gymnase path (years below 13), then
 // each university unit of the earlier years, one after the other.
+//
+// Window: the search along the school path stays within ±3 school years of
+// the year the student chose (WINDOW). Skills below the window count as
+// known, skills above it stay to learn. The years below the window are only
+// opened (a second search) when the student knows nothing of the window.
 
 import {
-  SKILLS, SKILL_BY_ID, UNITS, skimStartIndex, unitPath, isUniversity,
+  SKILLS, SKILL_BY_ID, UNITS, skimStartIndex, unitPath, isUniversity, TRACKS, hasTrack,
 } from '../content/skills.js';
 import { generate } from '../content/generators.js';
 import { applyPlacement, applyUnitPlacement, recordTraps, isSatisfied } from './learner.js';
 
 const MAX_QUESTIONS = 7;
 const MAX_UNIT_QUESTIONS = 4;
+// How many school years around the chosen year the placement looks at.
+export const WINDOW = 3;
 
 const minYear = (path) => Math.min(...path.map((s) => s.year));
 
@@ -39,8 +46,37 @@ export function missingEntry(profile, unit) {
   return SKILLS.filter((s) => need.has(s.id)).map((s) => s.id);
 }
 
-// The searches a placement runs: [{unit|null, order: [skill ids], start, max, entry?}]
-// (entry: how many skills of other units come first in order).
+// The year the student works at: the chosen year, moved by the track.
+export function effectiveYear(profile) {
+  const shift = TRACKS.find((x) => x.id === profile.track)?.shift ?? 0;
+  return profile.year + (hasTrack(profile.year) ? shift : 0);
+}
+
+// The part of the school path (skills of years below `below`) within
+// ±WINDOW years of the student's year: [from, to) as indices of SKILLS.
+export function placementWindow(profile, below = 13) {
+  const year = Math.min(effectiveYear(profile), below);
+  let from = SKILLS.findIndex((s) => s.year >= year - WINDOW);
+  if (from < 0) from = SKILLS.length;
+  let to = from;
+  SKILLS.forEach((s, i) => { if (s.year < below && s.year <= year + WINDOW) to = i + 1; });
+  return { from, to: Math.max(from, to) };
+}
+
+// The school segment of a placement: the window, its first skill index as
+// offset (every skill before it counts as known unless the window shows
+// that the student knows nothing of it).
+function schoolSegment(profile, below, start) {
+  const { from, to } = placementWindow(profile, below);
+  const year = Math.min(effectiveYear(profile), below);
+  // Skills of later years that the topological order slips in are left out.
+  const order = SKILLS.slice(from, to).filter((s) => s.year < below && Math.abs(s.year - year) <= WINDOW).map((s) => s.id);
+  return { unit: null, order, offset: from, end: to, start: Math.max(0, Math.min(order.length - 1, start - from)), max: MAX_QUESTIONS };
+}
+
+// The searches a placement runs: [{unit|null, order: [skill ids], start, max, entry?, offset?}]
+// (entry: how many skills of other units come first in order; offset: the
+// index in SKILLS of the first skill of a school segment).
 export function placementPlan(profile, unit = null) {
   if (unit) {
     const before = missingEntry(profile, unit);
@@ -54,10 +90,10 @@ export function placementPlan(profile, unit = null) {
     return [{ unit, order, start: Math.floor(order.length / 2), max: MAX_UNIT_QUESTIONS }];
   }
   if (!isUniversity(profile.year)) {
-    return [{ unit: null, order: SKILLS.map((s) => s.id), start: skimStartIndex(profile.year, profile.track), max: MAX_QUESTIONS }];
+    return [schoolSegment(profile, Infinity, skimStartIndex(profile.year, profile.track))];
   }
-  const school = SKILLS.filter((s) => s.year < 13).map((s) => s.id);
-  const plan = [{ unit: null, order: school, start: school.length - 1, max: MAX_QUESTIONS }];
+  const school = schoolSegment(profile, 13, SKILLS.length);
+  const plan = [school];
   const uniUnits = UNITS.map((u) => ({ u, path: unitPath(u.id) }))
     .filter(({ path }) => path.length && minYear(path) >= 13 && minYear(path) < profile.year)
     .sort((a, b) => minYear(a.path) - minYear(b.path));
@@ -83,7 +119,16 @@ export class Skim {
   get warmup() { return this.count === 0; }
 
   nextPart() {
-    if (this.seg) this.results.push({ unit: this.seg.unit, boundary: Math.min(this.lo, this.hi), order: this.seg.order, entry: this.seg.entry || 0 });
+    if (this.seg) {
+      const boundary = Math.min(this.lo, this.hi);
+      this.results.push({ unit: this.seg.unit, boundary, order: this.seg.order, entry: this.seg.entry || 0, offset: this.seg.offset ?? null, end: this.seg.end, below: !!this.seg.below });
+      // Nothing known in the window: only then the years below it are
+      // searched too, right after it.
+      if (!this.seg.unit && this.seg.offset > 0 && boundary === 0 && !this.seg.below) {
+        const order = SKILLS.slice(0, this.seg.offset).map((s) => s.id);
+        this.plan.splice(this.part + 1, 0, { unit: null, order, offset: 0, end: this.seg.offset, start: order.length - 1, max: MAX_QUESTIONS, below: true });
+      }
+    }
     this.part += 1;
     this.seg = this.plan[this.part] || null;
     if (!this.seg) return;
@@ -133,13 +178,24 @@ export class Skim {
   finish() {
     while (this.seg) this.nextPart();
     let first = null;
-    for (const r of this.results) {
+    // A search below the window replaces the window's own result (it knew nothing of it).
+    const opened = this.results.some((r) => r.below);
+    const results = this.results.filter((r) => !(opened && r.offset != null && !r.below && !r.unit));
+    // The index in SKILLS of a school segment's boundary.
+    const global = (r) => (r.boundary < r.order.length ? SKILL_BY_ID[r.order[r.boundary]].index : r.end);
+    for (const r of results) {
       if (r.unit) applyUnitPlacement(this.profile, r.unit, r.boundary, r.order);
-      else applyPlacement(this.profile, r.boundary);
+      // A school segment: what lies below it, and what was shown known in it.
+      else if (r.offset != null) {
+        applyPlacement(this.profile, r.offset, r.order.slice(0, r.boundary));
+        this.profile.placement.boundary = global(r);
+      } else applyPlacement(this.profile, r.boundary);
       if (first === null && r.order[r.boundary]) first = r.order[r.boundary];
+      else if (first === null && r.offset != null) first = SKILLS.find((s, i) => i >= r.offset && !this.profile.skills[s.id]?.testedOut)?.id ?? null;
     }
-    const main = this.results[0];
-    // The boundary inside the unit (the entry skills of other units aside).
-    return { boundary: Math.max(0, main.boundary - main.entry), skill: first, unit: this.unit };
+    const main = results[0];
+    // The boundary inside the unit (the entry skills of other units aside),
+    // or the index in the school path.
+    return { boundary: Math.max(0, (main.offset != null ? global(main) : main.boundary) - main.entry), skill: first, unit: this.unit };
   }
 }

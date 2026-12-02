@@ -262,23 +262,29 @@ const ISO = {
     ['P=2(L+l)', 'l', 'P/2-L', [['P-2L', 'distribute_partial'], ['P/2+L', 'eq_move_no_sign'], ['(P-L)/2', 'iso_wrong_inverse']]],
     ['y=ax+b', 'x', '(y-b)/a', [['y/a-b', 'eq_divide_one_term'], ['(y+b)/a', 'eq_move_no_sign'], ['y-b/a', 'eq_divide_one_term']]],
     ['v=w+at', 't', '(v-w)/a', [['v/a-w', 'eq_divide_one_term'], ['(v+w)/a', 'eq_move_no_sign']]],
+    ['x=(a+b)/c', 'b', 'cx-a', [['cx+a', 'eq_move_no_sign'], ['(x-a)/c', 'iso_wrong_inverse']]],
   ],
   3: [
     ['A=(B+b)h/2', 'h', '2A/(B+b)', [['A/(2(B+b))', 'iso_wrong_inverse'], ['2A-B-b', 'iso_wrong_inverse']]],
     ['p=m/V', 'V', 'm/p', [['mp', 'iso_wrong_inverse'], ['p/m', 'iso_flip_quotient']]],
     ['2a=c/x', 'x', 'c/(2a)', [['2a/c', 'iso_flip_quotient'], ['2ac', 'iso_wrong_inverse'], ['c-2a', 'iso_wrong_inverse']]],
     ['1/f=1/a+1/b', 'a', 'bf/(b-f)', [['f-b', 'iso_sum_invert'], ['f+b', 'iso_sum_invert']]],
+    ['1/f=1/a+1/b', 'b', 'af/(a-f)', [['f-a', 'iso_sum_invert'], ['af/(f-a)', 'eq_move_no_sign']]],
+    ['z=a/(b-c)', 'c', 'b-a/z', [['a/z-b', 'eq_move_no_sign'], ['b-z/a', 'iso_flip_quotient']]],
   ],
   4: [
     ['A=πr^2', 'r', '√(A/π)', [['A/π', 'iso_forget_root'], ['√A/π', 'iso_forget_root'], ['A/(2π)', 'iso_forget_root']]],
     ['E=1/2mv^2', 'v', '√(2E/m)', [['2E/m', 'iso_forget_root'], ['√(E/(2m))', 'iso_wrong_inverse']]],
     ['V=a^3', 'a', 'V^(1/3)', []],
+    ['y=kx^2', 'x', '√(y/k)', [['y/k', 'iso_forget_root'], ['√(yk)', 'iso_wrong_inverse']]],
+    ['E=1/2kx^2', 'x', '√(2E/k)', [['2E/k', 'iso_forget_root'], ['√(E/(2k))', 'iso_wrong_inverse']]],
   ],
   5: [
     ['ax+b=cx', 'x', 'b/(c-a)', [['(cx-b)/a', 'iso_var_both_sides'], ['b/(a-c)', 'eq_move_no_sign']]],
     ['P=pgh', 'h', 'P/(pg)', [['P-pg', 'iso_wrong_inverse'], ['Ppg', 'iso_wrong_inverse']]],
     ['u^2=w^2+2ad', 'd', '(u^2-w^2)/(2a)', [['(u-w)^2/(2a)', 'pow_distribute_sum'], ['(u^2+w^2)/(2a)', 'eq_move_no_sign']]],
     ['U=RI', 'R', 'U/I', [['UI', 'iso_wrong_inverse'], ['I/U', 'iso_wrong_inverse']]],
+    ['T=2π√(L/g)', 'g', '4π^2L/T^2', [['T^2/(4π^2L)', 'iso_flip_quotient'], ['2πL/T', 'iso_forget_root']]],
   ],
 };
 

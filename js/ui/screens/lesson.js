@@ -13,6 +13,7 @@ import { parse, print } from '../../math/expr.js';
 import { parse as parseCas } from '../../cas/parse.js';
 import { toMathML } from '../../cas/mathml.js';
 import { starRow } from './common.js';
+import { idleDelay } from '../../engine/idle.js';
 import { t, tn } from '../../i18n.js';
 
 const PRAISE = [t('Bravo !'), t('Excellent !'), t('Parfait !'), t('Bien joué !'), t('Super !'), t('Exact !')];
@@ -100,6 +101,51 @@ export function lessonScreen(root, args, app) {
       foot.append(checkBtn);
     } else checkBtn = null;
     t0 = performance.now();
+    idle.start(item, ctrl);
+  }
+
+  // Doing nothing for a while (30 s on a simple question, longer on a long
+  // one) brings a nudge: the exercise's own next move when it has one
+  // (ctrl.idleHint), else the method of the skill. A nudge does not count
+  // as a hint; a second one comes after twice the time.
+  const idle = (() => {
+    let timer = null;
+    let shown = 0;
+    let cur = null;
+    const stop = () => { clearTimeout(timer); timer = null; };
+    const arm = () => {
+      stop();
+      if (!cur || phase !== 'answer' || shown >= 2) return;
+      timer = setTimeout(fire, idleDelay(cur.item) * 1000 * (shown + 1));
+    };
+    const fire = () => {
+      if (!cur || phase !== 'answer' || item !== cur.item) return;
+      shown += 1;
+      let done = false;
+      try { done = !!cur.ctrl.idleHint?.(); } catch { done = false; }
+      if (!done) showMethod(cur.item);
+      play('tap');
+      arm();
+    };
+    const poke = () => { if (cur && timer) arm(); };
+    root.addEventListener('pointerdown', poke, true);
+    return {
+      start(it, c) { cur = { item: it, ctrl: c }; shown = 0; body.querySelector('.idle-help')?.remove(); arm(); },
+      poke,
+      stop() { stop(); cur = null; },
+    };
+  })();
+
+  // The method of the skill, folded under the question.
+  function showMethod(it) {
+    const def = SKILL_BY_ID[it.skill];
+    if (!def?.intro?.rule || body.querySelector('.idle-help')) return;
+    const box = h('div.idle-help',
+      h('div.idle-head', mascot('think', 40), h('b', t('Besoin d\'un coup de pouce ? Voici la méthode :'))),
+      h('div.intro-rule', html(def.intro.rule)),
+      it.hint ? h('p', html(it.hint)) : null);
+    body.append(box);
+    box.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }
 
   function showIntro() {
@@ -150,6 +196,7 @@ export function lessonScreen(root, args, app) {
   function outcomeShown(outcome) {
     if (phase !== 'answer') return;
     phase = 'feedback';
+    idle.stop();
     const rtSec = (performance.now() - t0) / 1000;
     const res = lesson.answer(item, {
       correct: outcome.correct, rtSec, rules: outcome.rules || [], ambiguous: outcome.ambiguous || 1, ops: outcome.ops,
@@ -247,6 +294,7 @@ export function lessonScreen(root, args, app) {
   }
 
   const onKey = (e) => {
+    idle.poke();
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (phase === 'feedback' && e.key === 'Enter') { e.preventDefault(); if (mayContinue()) next(); return; }
     if (phase === 'intro' && e.key === 'Enter') { e.preventDefault(); lesson.answer(item, {}); next(); return; }
@@ -258,5 +306,5 @@ export function lessonScreen(root, args, app) {
   };
   document.addEventListener('keydown', onKey);
   next();
-  return () => document.removeEventListener('keydown', onKey);
+  return () => { idle.stop(); document.removeEventListener('keydown', onKey); };
 }

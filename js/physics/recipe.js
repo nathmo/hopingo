@@ -62,7 +62,11 @@ export function judgeStep1(pb, kept) {
 export function judgeSI(datum, raw) {
   const r = readNumber(raw);
   if (!r) return { ok: false, parse: true, message: t('Écris un nombre, par exemple 0,45 ou 1,8·10^5.') };
-  if (Math.abs(r.v - datum.si) <= 1e-6 * Math.abs(datum.si)) return { ok: true };
+  // Non-metric units come with rounded factors on data sheets (1 lb =
+  // 0,454 kg, 1 gal = 3,79 L): a conversion within 0,2 % is right.
+  const imperial = String(datum.unit).split(/[^a-zA-Z]+/).some((u) => ['lb', 'gal', 'ft', 'in', 'mi', 'hp'].includes(u));
+  const tol = imperial ? 2e-3 : 1e-6;
+  if (Math.abs(r.v - datum.si) <= tol * Math.abs(datum.si)) return { ok: true };
   // Not converted at all, or converted the wrong way.
   const f = datum.si / datum.shown;
   const same = (x) => Math.abs(r.v - x) <= 1e-6 * Math.abs(x);

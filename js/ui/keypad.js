@@ -71,7 +71,7 @@ KEYSETS.mat = ['7', '8', '9', '(', ')', ';', 'back', '4', '5', '6', '+', '-', '�
 KEYSETS.stat = ['C(', 'A(', '!', ';', 'Φ(', 'Φ⁻¹(', '≈', '%', '[', ']', '√(', 'e^(', 'ln(', '(', ')', 'left', 'right', 'back'];
 
 // Tab names of the keypads.
-const TAB_LABEL = { anal: '∫ lim', mat: '[ ]', calc: '123', calcx: '123', calcfn: 'f(x)', relation: '= <', greek: 'αβ', set: '{ ; }', logic: '∀∃', cplx: 'i', letters: 'abc', seq: 'Σ n', explog: 'eˣ ln', ineq: '|x| m', trig: 'kπ' };
+const TAB_LABEL = { scratch: '( + − )', anal: '∫ lim', mat: '[ ]', calc: '123', calcx: '123', calcfn: 'f(x)', relation: '= <', greek: 'αβ', set: '{ ; }', logic: '∀∃', cplx: 'i', letters: 'abc', seq: 'Σ n', explog: 'eˣ ln', ineq: '|x| m', trig: 'kπ' };
 
 // Step U5.
 TAB_LABEL.geo = 'xyz ‖‖';

@@ -9,8 +9,8 @@
 
 import { h, html, play } from './dom.js';
 import { t, tn } from '../i18n.js';
-import { MathInput } from './keypad.js';
-import { keysForItem } from './keys-needed.js';
+import { MathInput, tabsOf } from './keypad.js';
+import { keysForItem, SCRATCH } from './keys-needed.js';
 import { figure, shadeFigure, numberLine } from './figures.js';
 import { Q } from '../math/rational.js';
 import {
@@ -38,6 +38,7 @@ import { mountDomain } from './domain.js';
 import { mountCode } from './code-input.js';
 import { mountReadtable } from './readtable.js';
 import { mountRecipe } from './recipe.js';
+import { mountConvtable } from './convtable.js';
 
 const M = (s) => `<span class="m">${renderText(s)}</span>`;
 
@@ -110,6 +111,8 @@ MOUNTS.code = (item, ctx, body) => mountCode(item, ctx, body);
 MOUNTS.readtable = (item, ctx, body) => mountReadtable(item, ctx, body);
 // Physics: the 6-step problem (js/ui/recipe.js).
 MOUNTS.recipe = (item, ctx, body) => mountRecipe(item, ctx, body, { explainRule, solutionHtml });
+// The conversion table of lengths, areas and volumes (js/ui/convtable.js).
+MOUNTS.convtable = (item, ctx, body) => mountConvtable(item, ctx, body, { wrongOutcome });
 
 // ---------- multiple choice ----------
 
@@ -299,6 +302,13 @@ MOUNTS.eqlines = (item, ctx, body) => {
     ownFlow: true,
     footer: h('div.steps-footer', input.keypad(), h('button.btn.primary.wide', { onclick: submit }, t('Valider la ligne'))),
     onKey: (e) => { if (Date.now() >= state.lockedUntil) input.handleKey(e); },
+    // Idle: the next move in words (as the first hint, without its cost).
+    idleHint: () => {
+      const step = solveLines(last, x)[0];
+      if (!step) return false;
+      say(`<p><b>${t('💡 Un coup de pouce :')}</b> ${step.note}</p><p class="muted">${t('Fais la même opération des deux côtés, puis écris la nouvelle équation.')}</p>`);
+      return true;
+    },
   };
 };
 
@@ -390,6 +400,13 @@ MOUNTS.fact = (item, ctx, body) => {
     onKey: (e) => {
       if (done) return;
       if (sub) sub.onKey(e); else input.handleKey(e);
+    },
+    // Idle on a fact: its pattern, as the « Astuce » button gives it.
+    idleHint: () => {
+      if (done) return true;
+      if (sub) return sub.idleHint?.() ?? false;
+      if (item.hint && !hints) { showHint(); return true; }
+      return false;
     },
   };
 };
@@ -600,7 +617,12 @@ MOUNTS.steps = (item, ctx, body) => {
     let values = [];
     const cur = h('div.step-line.current');
     const label = h('div.step-label');
-    body.append(cur, label, feedback);
+    // The blanks take one number each. To write a step in one's own way
+    // (1/(3 + 4), a line of several operations), the same calculation goes
+    // on in free lines from the last line written.
+    const freeBtn = h('button.btn.small.ghost', { type: 'button', onclick: () => toFree() }, t('✏️ Écrire librement'));
+    const tools = h('div.step-tools', freeBtn);
+    body.append(cur, label, tools, feedback);
     const pad = new MathInput({ keys: item.signed ? 'rel' : 'int' });
     pad.press = (k) => {
       if (k === 'ok' || k === 'enter') { validate(); return; }
@@ -681,11 +703,38 @@ MOUNTS.steps = (item, ctx, body) => {
         setTimeout(setup, 50);
       }
     };
+    const guidedFooter = h('div.steps-footer', pad.keypad(), h('button.btn.primary.wide', { onclick: validate }, t('Valider l\'étape')));
+    let freeCtrl = null;
+    function toFree() {
+      if (freeCtrl) return;
+      cur.remove();
+      label.remove();
+      tools.remove();
+      feedback.className = 'step-feedback';
+      feedback.innerHTML = '';
+      freeCtrl = free(L === 0 ? start : lines[L - 1].node);
+      guidedFooter.replaceWith(freeCtrl.footer);
+      state.footer = freeCtrl.footer;
+      play('tap');
+    }
     setup();
     return withFooter({
       ownFlow: true,
-      footer: h('div.steps-footer', pad.keypad(), h('button.btn.primary.wide', { onclick: validate }, t('Valider l\'étape'))),
+      footer: guidedFooter,
+      idleHint: () => {
+        if (freeCtrl) return freeCtrl.idleHint();
+        const line = lines[L];
+        if (!line) return false;
+        const prev = L === 0 ? start : lines[L - 1].node;
+        const opPath = nextOperationPath(prev);
+        const sub = opPath ? getAt(prev, opPath) : null;
+        const what = sub ? t(sub === prev ? 'Calcule {x}.' : 'Calcule d\'abord {x}.', { x: `<span class="m">${render(sub)}</span>` }) : '';
+        const note = line.label && line.label !== t('On calcule.') ? line.label : '';
+        say(`<p><b>${t('💡 Un coup de pouce :')}</b> ${[note, what].filter(Boolean).join(' ')}</p><p class="muted">${t('Touche une case grise, puis tape le nombre qui va dedans.')}</p>`);
+        return true;
+      },
       onKey: (e) => {
+        if (freeCtrl) { freeCtrl.onKey(e); return; }
         if (/^[0-9]$/.test(e.key) || (e.key === '-' && item.signed)) pad.press(e.key);
         else if (e.key === 'Backspace') pad.press('back');
         else if (e.key === 'Enter') { e.preventDefault(); validate(); }
@@ -705,7 +754,7 @@ MOUNTS.steps = (item, ctx, body) => {
     // Earlier states go in the history; the tappable line is the current one.
     history.firstChild.remove();
     body.append(h('p.hint-small', t('Touche l\'opération à calculer en premier.')), exprBox, ask, feedback);
-    const input = new MathInput({ keys: item.tapKeys || 'frac', placeholder: t('résultat'), onEnter: () => submit() });
+    const input = new MathInput({ keysets: withScratch(item.tapKeys || 'frac'), placeholder: t('résultat'), onEnter: () => submit() });
     const paint = () => {
       exprBox.innerHTML = `<span class="m">${render(cur, { tap: !pending })}</span>`;
       exprBox.dataset.expr = print(cur);
@@ -790,12 +839,27 @@ MOUNTS.steps = (item, ctx, body) => {
       ownFlow: true,
       footer: h('div.steps-footer', input.keypad(), h('button.btn.primary.wide', { onclick: submit }, t('Valider'))),
       onKey: (e) => input.handleKey(e),
+      idleHint: () => {
+        const next = nextOperationPath(cur);
+        if (pending == null && next) {
+          exprBox.querySelector(`[data-path="${next.join('.')}"]`)?.classList.add('pulse');
+          say(`<p><b>${t('💡 Un coup de pouce :')}</b> ${t('Les priorités : d\'abord les parenthèses, puis les puissances, puis × et ÷, puis + et −. Touche l\'opération qui clignote.')}</p>`);
+          return true;
+        }
+        if (pending && pending !== 'simplify') {
+          const node = getAt(cur, pending);
+          say(`<p><b>${t('💡 Un coup de pouce :')}</b> ${t('Calcule {x}.', { x: `<span class="m">${render(node)}</span>` })} ${nodeHint(node)}</p>`);
+          return true;
+        }
+        if (pending === 'simplify') { say(`<p><b>${t('💡 Un coup de pouce :')}</b> ${t('Cherche un nombre qui divise le numérateur et le dénominateur (2, 3, 5…), et divise les deux.')}</p>`); return true; }
+        return false;
+      },
     });
   }
 
   // Free lines: the student rewrites the expression one step at a time.
-  function free() {
-    let last = start;
+  function free(from = start) {
+    let last = from;
     let wrongHere = 0;
     let hintLevel = 0;
     const input = new MathInput({ keysets: keysForItem(item, item.keys || 'ops'), placeholder: t('écris la ligne suivante'), onEnter: () => submit() });
@@ -847,8 +911,35 @@ MOUNTS.steps = (item, ctx, body) => {
       ownFlow: true,
       footer: h('div.steps-footer', input.keypad(), h('button.btn.primary.wide', { onclick: submit }, t('Valider la ligne'))),
       onKey: (e) => input.handleKey(e),
+      // Idle: the next move in words, without doing it (hint level 0).
+      idleHint: () => {
+        const step = nextStep(last);
+        if (!step) return false;
+        if (hintLevel === 0) hintLevel = 1;
+        say(`<p><b>${t('💡 Un coup de pouce :')}</b> ${step.label}</p><p class="muted">${t('Recopie la ligne (⧉) et change seulement ce que tu calcules. Tu peux écrire un calcul entier, comme 1/(3 + 4).')}</p>`);
+        return true;
+      },
     });
   }
 };
+
+// The method for one operation of numbers, in a sentence.
+function nodeHint(node) {
+  if (node?.t !== 'bin') return '';
+  const fr = (n) => n.t === 'frac';
+  if ((node.op === '+' || node.op === '-') && (fr(node.l) || fr(node.r))) return t('Pour additionner ou soustraire des fractions, mets-les d\'abord au même dénominateur.');
+  if (node.op === '×' && (fr(node.l) || fr(node.r))) return t('Pour multiplier des fractions : numérateur × numérateur, dénominateur × dénominateur.');
+  if (node.op === '÷' && (fr(node.l) || fr(node.r))) return t('Diviser par une fraction, c\'est multiplier par son inverse.');
+  return '';
+}
+
+// A keypad with the scratch tab (operations and brackets) after it.
+function withScratch(keys) {
+  const tabs = tabsOf(keys);
+  const have = new Set(tabs.flatMap((x) => x.keys));
+  const missing = SCRATCH.filter((k) => !have.has(k));
+  if (missing.length) tabs.push({ id: 'scratch', keys: [...missing, 'left', 'right', 'back'] });
+  return tabs;
+}
 
 export { M };

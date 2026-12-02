@@ -13,6 +13,7 @@ import { progressScreen } from './ui/screens/progress.js';
 import { settingsScreen } from './ui/screens/settings.js';
 import { examScreen } from './ui/screens/exam.js';
 import { boardScreen } from './ui/screens/board.js';
+import { typingScreen } from './ui/screens/typing.js';
 
 const SCREENS = {
   profiles: profilesScreen,
@@ -28,6 +29,8 @@ const SCREENS = {
   exam: examScreen,
   // The class on this computer: ranking and group flame.
   board: boardScreen,
+  // Learning to type with ten fingers.
+  typing: typingScreen,
 };
 
 // The page in the chosen language (js/i18n.js).

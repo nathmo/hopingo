@@ -181,5 +181,19 @@ export function keysForItem(item, base = baseKeysOf(item)) {
   if (isAlgebraic(item) && !have.has('√(')) add('√');
   for (const t of typedTexts(item)) for (const k of planKeys(t, [...have, ...missing]).missing) add(k);
   if (missing.length) tabs.push({ id: 'auto', keys: [...missing, 'left', 'right', 'back'] });
+  // A typed number answer has a scratch pad above it (« + Ajouter une
+  // étape »): its lines are whole calculations, 1/(3 + 4), 6 ÷ (1/2), so
+  // the operations and brackets are always at hand, in their own tab.
+  const scratch = scratchKeys(item, new Set([...have, ...missing]));
+  if (scratch) tabs.push(scratch);
   return tabs;
+}
+
+// The keys a scratch line of numbers needs.
+export const SCRATCH = ['+', '-', '×', '÷', '(', ')', 'frac'];
+export function scratchKeys(item, have) {
+  if (item.type !== 'answer' || isAlgebraic(item)) return null;
+  const missing = SCRATCH.filter((k) => !have.has(k));
+  if (!missing.length) return null;
+  return { id: 'scratch', keys: [...missing, 'left', 'right', 'back'] };
 }

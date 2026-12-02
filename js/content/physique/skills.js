@@ -42,6 +42,23 @@ const OUTILS = [
     'Ordre de grandeur',
     'Arrondir brutalement, calculer de tête, un chiffre significatif.',
     'Sans calculatrice : on arrondit tout (3500 × 80 ≈ 4000 × 80 = 320 000 ≈ 3·10<sup>5</sup>), et on garde un chiffre significatif.<br>Une réponse fausse l\'est souvent d\'un facteur 10, 100 ou 1000 : c\'est ce que l\'ordre de grandeur attrape.'),
+  // From the homework of 2026-11 (js/content/physique/homework.js).
+  S('ph-quantities', 'phys-outils', 10, ['ph-si'], 'ρ≠P',
+    'Grandeurs, symboles et unités',
+    'Une grandeur, son symbole, son unité : ne pas les confondre.',
+    `Une <b>grandeur</b> (la masse) a un <b>symbole</b> (${F('m')}) et une <b>unité</b> (kg) : on écrit ${F('m')} = 2 kg.<br>Attention aux sosies : ${F('ρ')} (masse volumique, kg/m³) n'est pas ${F('P')} (puissance, W) ; ${F('v')} (vitesse, m/s) n'est pas ${F('V')} (volume, m³).<br>J/s est l'unité d'une puissance : 1 W = 1 J/s, donc 1 W·s = 1 J.`),
+  S('ph-sigfig', 'phys-outils', 10, ['cm-round', 'pow-sci'], '3,20',
+    'Chiffres significatifs',
+    'Compter les chiffres qui comptent, arrondir un résultat.',
+    'Les chiffres significatifs sont tous les chiffres, <b>sauf les zéros du début</b> : 0,00340 en a 3 (3, 4 et le 0 final). 1200 est ambigu : on écrit 1,2·10³ (2) ou 1,20·10³ (3).<br>Pour × et ÷, le résultat garde autant de chiffres significatifs que la donnée qui en a <b>le moins</b> : 2,5 × 3,14 = 7,85 → <b>7,9</b>.'),
+  S('ph-plausible', 'phys-outils', 10, ['ph-estimate'], '🤔',
+    'Plausible ou pas ?',
+    'Comparer un résultat avec des valeurs connues.',
+    'Avant de rendre un résultat, compare-le avec ce que tu connais : on marche à 1,5 m/s, un vélo roule à 5 à 8 m/s, une voiture à 33 m/s (120 km/h) sur l\'autoroute. Une bouilloire : 2000 W. Un élève : 50 kg. Un litre d\'eau : 1 kg.<br>Un facteur 10 ou 100 d\'écart : il y a une erreur, souvent une conversion.'),
+  S('ph-iso-check', 'phys-outils', 11, ['ph-isolate'], '✓?',
+    'Vérifier en remplaçant',
+    'Tester une formule isolée avec des nombres simples.',
+    'Pour vérifier b = (y − c)/a tiré de y = ab + c : choisis des nombres simples, par exemple a = 2, b = 3, c = 1. La formule de départ donne y = 2 · 3 + 1 = 7. La formule trouvée doit redonner b : (7 − 1)/2 = <b>3</b> ✓.<br>Évite 0 et 1 pour les lettres qui multiplient ou divisent : ils cachent les erreurs.'),
 ];
 
 const ENERGIE = [

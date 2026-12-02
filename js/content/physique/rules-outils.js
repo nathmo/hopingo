@@ -26,4 +26,11 @@ export default [
   R('ph_half_inverted', 'ph_algebra', 'E', 'ph-isolate', 'iso-formula',
     t('½ défait du mauvais côté'), ['E_c = ½ m v² → m = E_c/(2 v²)', 'm = 2 E_c/v²'],
     () => t('Pour défaire « × ½ », on multiplie les deux côtés par 2 : le 2 arrive en haut, du côté de E_c. Vérifie avec des nombres simples.')),
+  // From the homework of 2026-11.
+  R('ph_symbol_lookalike', 'ph_units', 'E', 'ph-quantities', 'ph-quantities',
+    t('Symboles ou unités confondus'), [t('ρ = 920 W ; v = 3 m³'), t('ρ = 920 kg/m³ ; v = 3 m/s')],
+    () => t('Une grandeur a un symbole et une unité : ρ (masse volumique, kg/m³) n\'est pas P (puissance, W), v (vitesse, m/s) n\'est pas V (volume, m³), et le m de E = mgh est une masse en kg, pas un mètre.')),
+  R('ph_sig_leading_zeros', 'ph_estimate', 'E', 'ph-sigfig', 'ph-sigfig',
+    t('Zéros du début comptés comme significatifs'), [t('0,0045 : 5 chiffres significatifs'), t('0,0045 : 2 chiffres significatifs')],
+    () => t('Les zéros du début ne servent qu\'à placer la virgule : ils ne comptent pas. 0,0045 = 4,5·10⁻³ a 2 chiffres significatifs. Les zéros de la fin, après la virgule, comptent : 0,50 en a 2.')),
 ];

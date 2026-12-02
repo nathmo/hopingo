@@ -504,10 +504,13 @@ function markKnown(profile, id, i) {
   });
 }
 
-export function applyPlacement(profile, boundary) {
+// known: more skills shown known, beyond the boundary (the part of the
+// placement window the student knew, js/engine/placement.js).
+export function applyPlacement(profile, boundary, known = []) {
+  const more = new Set(known);
   SKILLS.forEach((s, i) => {
     skillState(profile, s.id);
-    if (i < boundary) markKnown(profile, s.id, i);
+    if (i < boundary || more.has(s.id)) markKnown(profile, s.id, i);
   });
   profile.placement = { ...(profile.placement || {}), done: true, boundary, at: now() };
 }

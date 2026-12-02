@@ -19,7 +19,10 @@ import { parseUnit } from '../js/physics/units.js';
 import { baseText } from '../js/content/physique/outils.js';
 
 const UNIT = 'phys-outils';
-const SKILLS = PHYS_SKILLS.filter((s) => s.unit === UNIT).map((s) => s.id);
+// The skills of the homework of 2026-11 have their own file and test
+// (js/content/physique/homework.js, tests/homework.test.js).
+const HOMEWORK = ['ph-quantities', 'ph-sigfig', 'ph-plausible', 'ph-iso-check'];
+const SKILLS = PHYS_SKILLS.filter((s) => s.unit === UNIT && !HOMEWORK.includes(s.id)).map((s) => s.id);
 const N = 60;
 
 // The digit block of a 6-wide custom keypad.
