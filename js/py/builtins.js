@@ -96,6 +96,10 @@ export function truthy(v) {
 const err = (msg) => new PyError(msg);
 const opName = { '+': '+', '-': '−', '*': '*', '/': '/', '//': '//', '%': '%', '**': '**' };
 function typeErr(op, a, b) {
+  // The classic of a first course: "J'ai " + 12.
+  if (op === '+' && ((typeof a === 'string' && isNum(b)) || (isNum(a) && typeof b === 'string'))) {
+    return err(tr('opération impossible : {a} {op} {b} (on ne colle pas un texte et un nombre : convertis avec str(…), ou le texte avec int(…))', { a: typeName(a), op: '+', b: typeName(b) }));
+  }
   return err(tr('opération impossible : {a} {op} {b}', { a: typeName(a), op: opName[op] ?? op, b: typeName(b) }));
 }
 
@@ -406,15 +410,24 @@ export function makeBuiltins(ctx) {
       throw err(tr('float() d\'un {type}', { type: typeName(v), an: anType(v) }));
     }),
     int: B('int', (args) => {
-      nargs('int', args, 0, 1);
+      nargs('int', args, 0, 2);
       if (!args.length) return 0n;
       const v = args[0];
+      // int("101", 2): a text read in another base.
+      if (args.length === 2) {
+        const base = toIndex(args[1], 'base');
+        const txt = typeof v === 'string' ? v.trim().toLowerCase() : null;
+        const digits = '0123456789abcdefghijklmnopqrstuvwxyz'.slice(0, base);
+        if (txt === null || base < 2 || base > 36 || !txt || [...txt].some((c) => !digits.includes(c))) throw err(tr('int() ne sait pas lire « {v} » en base {base}', { v: String(v), base }));
+        return [...txt].reduce((acc, c) => acc * BigInt(base) + BigInt(digits.indexOf(c)), 0n);
+      }
       if (isInt(v)) return big(v);
       if (isFloat(v)) {
         if (!Number.isFinite(v)) throw err(tr('int() d\'un nombre infini ou NaN'));
         return BigInt(Math.trunc(v));
       }
       if (typeof v === 'string' && /^\s*[+-]?\d+\s*$/.test(v)) return BigInt(v.trim());
+      if (typeof v === 'string') throw err(tr('int() ne sait pas lire « {v} » comme un nombre entier', { v }));
       throw err(tr('int() ne sait pas convertir un {type}', { type: typeName(v), an: anType(v) }));
     }),
     round: B('round', (args) => {
@@ -435,10 +448,12 @@ export function makeBuiltins(ctx) {
       const r = Math.round(x * m) / m;
       return Number(r.toFixed(Math.max(0, Math.min(nd, 20))));
     }),
-    print: B('print', (args) => {
-      ctx.output.push(args.map(str).join(' '));
+    print: { k: 'builtin', name: 'print', kw: true, fn: (args, _ctx, kwargs = {}) => {
+      for (const k of Object.keys(kwargs)) if (k !== 'sep' && k !== 'end') throw err(tr('print() ne connaît pas l\'argument « {k} » (seulement sep et end)', { k }));
+      for (const k of ['sep', 'end']) if (k in kwargs && kwargs[k] !== null && typeof kwargs[k] !== 'string') throw err(tr('print() : {k} doit être un texte', { k }));
+      ctx.write(args.map(str).join(kwargs.sep ?? ' ') + (kwargs.end ?? '\n'));
       return null;
-    }),
+    } },
     list: B('list', (args) => {
       nargs('list', args, 0, 1);
       return args.length ? iterate(args[0]) : [];

@@ -6,6 +6,7 @@
 
 import { defineScene, C, W } from './anim.js';
 import { t } from '../i18n.js';
+import './anim-scenes-py.js';
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
 const lcm = (a, b) => (a * b) / gcd(a, b);
@@ -809,6 +810,8 @@ const small = (...xs) => xs.every((x) => Number.isInteger(x) && x > 0 && x <= 12
 // The film of one question, with its own numbers, or null.
 export function animForItem(item) {
   if (!item) return null;
+  // A Python program carries its own film (js/content/python/kit.js).
+  if (item.anim && item.anim.id) return item.anim;
   if (item.type === 'steps' && typeof item.expr === 'string') {
     let m = /^(\d+)\/(\d+)([+-])(\d+)\/(\d+)$/.exec(item.expr);
     if (m) {

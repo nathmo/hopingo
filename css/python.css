@@ -1,0 +1,73 @@
+/* The Python chapter: highlighted code, the simulated terminal, the editor
+   (js/ui/py-items.js, js/ui/terminal.js, js/py/highlight.js). */
+
+.code-block.py { background: #1e2030; color: #e6e8f5; border-color: #1e2030; font-size: .86rem; line-height: 1.55; tab-size: 4; }
+.code-block.py .py-line { display: block; min-height: 1.55em; }
+.code-block.py.numbered .py-line { padding-left: 2.4em; position: relative; }
+.code-block.py .py-no { position: absolute; left: 0; width: 1.8em; text-align: right; color: #6c7193; user-select: none; }
+.code-block.py .py-line.mark { background: rgba(245, 159, 0, .22); border-radius: 4px; }
+.py-k { color: #c792ea; font-weight: 700; }
+.py-s { color: #c3e88d; }
+.py-n { color: #f78c6c; }
+.py-c { color: #7a80a8; font-style: italic; }
+.py-f { color: #82aaff; }
+.py-hole { background: var(--gold); color: #1e2030; border-radius: 4px; padding: 0 4px; font-weight: 700; }
+.intro-card pre.code-block.py, .rule pre.code-block.py { margin: 8px 0; }
+
+/* What the terminal shows. */
+.py-screen { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .84rem; line-height: 1.5; background: #000; color: #b9f6ca; border-radius: 10px; padding: 8px 10px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; text-align: left; overflow-x: auto; }
+.options .py-screen, .opt .py-screen { margin: 0; }
+.py-screen-label { font-size: .8rem; color: var(--muted); margin: 8px 0 -4px; font-weight: 700; }
+.py-stdin { font-size: .9rem; color: var(--muted); margin: 6px 0; }
+.py-stdin code, .py-stdin kbd { background: var(--violet-soft); border-radius: 6px; padding: 1px 6px; color: var(--ink); }
+.py-err { color: #ff8a80; }
+
+/* Typed answers: the output, or the program. */
+.py-answer, .py-editor { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92rem; line-height: 1.5; border: 2px solid var(--line); border-radius: 12px; padding: 10px; resize: vertical; tab-size: 4; }
+.py-answer { background: #000; color: #b9f6ca; min-height: 5.5em; }
+.py-editor { background: #1e2030; color: #e6e8f5; min-height: 11em; white-space: pre; overflow-x: auto; }
+.py-answer:focus, .py-editor:focus { outline: none; border-color: var(--violet); }
+.py-editor-wrap { margin: 8px 0; }
+.py-keys { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.py-key { min-width: 2.2em; padding: 6px 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; }
+.py-file { margin: 8px 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--card); }
+.py-file summary, .py-file-name { font-weight: 700; font-size: .88rem; color: var(--muted); cursor: pointer; }
+.py-term { margin: 8px 0; }
+
+/* Find the bug: every line is a button. */
+.py-pick { padding: 6px; }
+.py-pick .py-choice { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 2px solid transparent; border-radius: 6px; padding: 3px 6px 3px 2.6em; cursor: pointer; white-space: pre; }
+.py-pick .py-choice .py-no { left: .2em; }
+.py-pick .py-choice:hover { background: rgba(255, 255, 255, .07); }
+.py-pick .py-choice.picked { border-color: var(--gold); background: rgba(245, 179, 1, .18); }
+.py-pick .py-choice.right { border-color: var(--green); background: rgba(47, 179, 109, .28); }
+.py-pick .py-choice.wrong { border-color: var(--red); background: rgba(239, 83, 80, .25); }
+
+/* The terminal. */
+.term-wrap { margin: 8px 0; }
+.term { background: #000; color: #e6e8f5; border-radius: 12px; padding: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86rem; line-height: 1.5; text-align: left; min-height: 9em; max-height: 19em; overflow-y: auto; cursor: text; }
+.term-screen { white-space: pre-wrap; word-break: break-word; }
+.term-out { min-height: 1.5em; }
+.term-out.err { color: #ff8a80; }
+.term-out.cmd { color: #e6e8f5; }
+.term-out.typed { color: #ffe082; }
+.term-line { display: flex; gap: 6px; align-items: baseline; }
+.term-prompt { color: #69f0ae; white-space: pre; flex: none; }
+.term-input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font: inherit; padding: 0; caret-color: #69f0ae; }
+.term-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* Goals of a terminal exercise. */
+.sh-goal-title { font-weight: 700; font-size: .9rem; margin-top: 8px; }
+.sh-goals { list-style: none; margin: 4px 0 8px; padding: 0; font-size: .92rem; }
+.sh-goals li { padding: 2px 0; color: var(--muted); }
+.sh-goals li.ok { color: var(--green-dark); font-weight: 700; }
+
+/* The Windows card and the small tables of the intro cards. */
+.win-card { margin-top: 10px; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--bg); font-size: .9rem; }
+.win-card summary { font-weight: 700; cursor: pointer; }
+.win-table { border-collapse: collapse; margin: 8px 0; font-size: .85rem; width: 100%; }
+.win-table th, .win-table td { border: 1px solid var(--line); padding: 3px 6px; text-align: left; }
+.win-table th { background: var(--violet-soft); }
+
+/* A button of the exercise that is not offered yet. */
+.exercise .btn[hidden], .py-term[hidden] { display: none; }

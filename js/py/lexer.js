@@ -35,6 +35,7 @@ export function tokenize(src) {
   let depth = 0; // bracket depth
   const lines = src.split('\n');
   let continued = false; // inside brackets across lines
+  let fprefix = false; // an f just before a quote
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
     const lineNo = li + 1;
@@ -77,6 +78,8 @@ export function tokenize(src) {
       if (/[A-Za-z_À-ɏ]/.test(c)) {
         const m = /^[A-Za-z_À-ɏ][A-Za-z0-9_À-ɏ]*/.exec(line.slice(i));
         i += m[0].length;
+        // f"…{expr}…": the next string is a format string.
+        if ((m[0] === 'f' || m[0] === 'F') && (line[i] === '"' || line[i] === "'")) { fprefix = true; continue; }
         out.push({ t: KEYWORDS.has(m[0]) ? 'kw' : 'name', v: m[0], line: lineNo, col });
         continue;
       }
@@ -89,7 +92,8 @@ export function tokenize(src) {
         }
         if (j >= line.length) throw new PyError(t('erreur de syntaxe : chaîne de caractères non fermée'), lineNo, 'syntax');
         i = j + 1;
-        out.push({ t: 'str', v: s, line: lineNo, col });
+        out.push({ t: fprefix ? 'fstr' : 'str', v: s, line: lineNo, col });
+        fprefix = false;
         continue;
       }
       const op = OPS.find((o) => line.startsWith(o, i));

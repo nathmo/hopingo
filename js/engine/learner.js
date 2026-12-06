@@ -396,10 +396,14 @@ function unlockCount(profile, id) {
 // The skill a new branch would start with, or null.
 export function newBranchSkill(profile, { pool = playable(profile), active = activeBranches(profile) } = {}) {
   if (!pool.length) return null;
-  const level = Math.min(...pool.map((s) => s.year));
-  const heads = Object.values(branchHeads(pool)).filter((s) => !active.includes(s.unit) && s.year <= level);
+  // Elective skills (Python, 9H) do not set the level: an older student's
+  // maths branches still open. They join once the student is old enough.
+  const school = pool.filter((s) => !s.elective);
+  const level = Math.min(...(school.length ? school : pool).map((s) => s.year));
+  const heads = Object.values(branchHeads(pool)).filter((s) => !active.includes(s.unit)
+    && (s.elective ? s.year <= Math.max(level, profile.year ?? 0) : s.year <= level));
   if (!heads.length) return null;
-  heads.sort((a, b) => unlockCount(profile, b.id) - unlockCount(profile, a.id) || a.year - b.year || ORDER[a.id] - ORDER[b.id]);
+  heads.sort((a, b) => (a.elective ? 1 : 0) - (b.elective ? 1 : 0) || unlockCount(profile, b.id) - unlockCount(profile, a.id) || a.year - b.year || ORDER[a.id] - ORDER[b.id]);
   return heads[0].id;
 }
 
@@ -485,7 +489,7 @@ export function adoptNewSkills(profile) {
     if (profile.skills[s.id]) return;
     changed = true;
     const st = skillState(profile, s.id);
-    if (s.year < profile.year && !s.optional) {
+    if (s.year < profile.year && !s.optional && !s.elective) {
       Object.assign(st, {
         p: MASTERY_P, level: 4, introduced: true, testedOut: true, mastered: true, interval: 1, due: now() + i * 1000,
       });
@@ -497,10 +501,12 @@ export function adoptNewSkills(profile) {
 // After the placement skim: skills before the boundary count as mastered
 // but are due for review at once, so reviews confirm them; a failed review
 // sends the skill back onto the path.
-function markKnown(profile, id, i) {
+function markKnown(profile, id, i, own = false) {
   const st = skillState(profile, id);
   // An optional skill (the typing course) is never known without being done.
   if (isOptional(id)) return;
+  // An elective one (Python) only by its own entry test, not by the year.
+  if (SKILL_BY_ID[id].elective && !own) return;
   Object.assign(st, {
     p: Math.max(st.p, MASTERY_P), level: Math.max(st.level, 4), introduced: true,
     testedOut: true, mastered: true, interval: 1, due: now() + i * 1000,
@@ -525,7 +531,7 @@ export function applyPlacement(profile, boundary, known = []) {
 // order: the skills searched (default: the unit's path); a module's entry
 // test puts the missing prerequisites from other units first.
 export function applyUnitPlacement(profile, unitId, boundary, order = unitPath(unitId).map((s) => s.id)) {
-  order.forEach((id, i) => { if (i < boundary) markKnown(profile, id, i); });
+  order.forEach((id, i) => { if (i < boundary) markKnown(profile, id, i, true); });
   const pl = (profile.placement ||= { done: true });
   // Stored: how many of the unit's own skills are known.
   (pl.units ||= {})[unitId] = { boundary: order.slice(0, boundary).filter((id) => SKILL_BY_ID[id].unit === unitId).length, at: now() };

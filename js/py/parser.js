@@ -320,15 +320,23 @@ export function parseProgram(src, { lineOffset = 0 } = {}) {
       if (isOp('(')) {
         const t = next();
         const args = [];
+        const kwargs = [];
         while (!isOp(')')) {
-          if (at('name') && peek(1).t === 'op' && peek(1).v === '=') throw err(tr('les arguments nommés (« nom = valeur ») ne sont pas acceptés : donne les valeurs dans l\'ordre'));
-          args.push(expr());
+          // name=value: a keyword argument (print(…, end=""), f(b=2)).
+          if (at('name') && peek(1).t === 'op' && peek(1).v === '=') {
+            const name = next().v;
+            p++;
+            kwargs.push([name, expr()]);
+          } else {
+            if (kwargs.length) throw err(tr('un argument sans nom ne peut pas suivre un argument nommé'));
+            args.push(expr());
+          }
           if (isKw('for')) throw new PyError(tr('les compréhensions ne sont pas acceptées : écris une boucle for'), peek().line, 'syntax');
           if (isOp(',')) p++;
           else if (!isOp(')')) throw err(tr('« , » ou « ) » attendu, trouvé {found}', { found: show(peek()) }));
         }
         p++;
-        e = { k: 'call', f: e, args, line: t.line };
+        e = { k: 'call', f: e, args, kwargs, line: t.line };
         continue;
       }
       if (isOp('[')) {
@@ -368,6 +376,7 @@ export function parseProgram(src, { lineOffset = 0 } = {}) {
       while (at('str')) v += next().v;
       return { k: 'str', v, line: t.line };
     }
+    if (t.t === 'fstr') { p++; return { k: 'fstr', parts: fparts(t.v, t.line), line: t.line }; }
     if (t.t === 'name') { p++; return { k: 'name', id: t.v, line: t.line }; }
     if (t.t === 'kw') {
       if (t.v === 'True' || t.v === 'False' || t.v === 'None') { p++; return { k: 'const', v: t.v === 'True' ? true : t.v === 'False' ? false : null, line: t.line }; }
@@ -411,6 +420,38 @@ export function parseProgram(src, { lineOffset = 0 } = {}) {
 }
 
 // One expression (a test's expr or expect).
+// The parts of an f-string: texts, and {expression} or {expression:format}.
+function fparts(text, line) {
+  const parts = [];
+  let cur = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '{' && text[i + 1] === '{') { cur += '{'; i++; continue; }
+    if (c === '}' && text[i + 1] === '}') { cur += '}'; i++; continue; }
+    if (c !== '{') { if (c === '}') throw new PyError(tr('f-string : « } » sans « { »'), line, 'syntax'); cur += c; continue; }
+    let depth = 0;
+    let j = i + 1;
+    let colon = -1;
+    for (; j < text.length; j++) {
+      const d = text[j];
+      if ('([{'.includes(d)) depth++;
+      else if (')]'.includes(d)) depth--;
+      else if (d === '}') { if (depth === 0) break; depth--; } else if (d === ':' && depth === 0 && colon < 0) colon = j;
+    }
+    if (j >= text.length) throw new PyError(tr('f-string : « { » non fermée'), line, 'syntax');
+    const src = text.slice(i + 1, colon < 0 ? j : colon);
+    if (!src.trim()) throw new PyError(tr('f-string : il manque une expression entre { }'), line, 'syntax');
+    if (cur) parts.push(cur);
+    cur = '';
+    let e;
+    try { e = parseExpr(src); } catch (err2) { if (err2 instanceof PyError) err2.line = line; throw err2; }
+    parts.push({ e, spec: colon < 0 ? '' : text.slice(colon + 1, j) });
+    i = j;
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}
+
 export function parseExpr(src, { line = 1 } = {}) {
   const prog = parseProgram(String(src).trim());
   if (prog.length !== 1 || prog[0].k !== 'expr') throw new PyError(tr('erreur de syntaxe : une seule expression est attendue'), line, 'syntax');

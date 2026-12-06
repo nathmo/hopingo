@@ -17,6 +17,7 @@
 // fill(source, texts), holeTexts(item, answers), normalize(text).
 
 import { runTests } from '../py/index.js';
+import { judgeProgram } from './pyprog.js';
 import { t } from '../i18n.js';
 
 export const fill = (source, texts) => {
@@ -58,6 +59,12 @@ export function holeTexts(item, answers) {
 const reference = (item) => item.holes.map((h) => h.answer);
 
 export function run(item, texts) {
+  // Programs of the Python course are judged on what they print
+  // (tests {stdin, stdout | has}, js/judges/pyprog.js).
+  if (item.tests.some((x) => !x.expr)) {
+    const r = judgeProgram(fill(item.source, texts), item.tests, { files: item.files || {} });
+    return { ok: r.ok, failed: r.failed, results: [], error: r.error };
+  }
   return runTests({ prelude: item.prelude || '', source: fill(item.source, texts), tests: item.tests, maxSteps: item.maxSteps || 200000 });
 }
 

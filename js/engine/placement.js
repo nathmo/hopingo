@@ -56,10 +56,10 @@ export function effectiveYear(profile) {
 // ±WINDOW years of the student's year: [from, to) as indices of SKILLS.
 export function placementWindow(profile, below = 13) {
   const year = Math.min(effectiveYear(profile), below);
-  let from = SKILLS.findIndex((s) => !s.optional && s.year >= year - WINDOW);
+  let from = SKILLS.findIndex((s) => !(s.optional || s.elective) && s.year >= year - WINDOW);
   if (from < 0) from = SKILLS.length;
   let to = from;
-  SKILLS.forEach((s, i) => { if (!s.optional && s.year < below && s.year <= year + WINDOW) to = i + 1; });
+  SKILLS.forEach((s, i) => { if (!(s.optional || s.elective) && s.year < below && s.year <= year + WINDOW) to = i + 1; });
   return { from, to: Math.max(from, to) };
 }
 
@@ -70,7 +70,7 @@ function schoolSegment(profile, below, start) {
   const { from, to } = placementWindow(profile, below);
   const year = Math.min(effectiveYear(profile), below);
   // Skills of later years that the topological order slips in are left out.
-  const order = SKILLS.slice(from, to).filter((s) => !s.optional && s.year < below && Math.abs(s.year - year) <= WINDOW).map((s) => s.id);
+  const order = SKILLS.slice(from, to).filter((s) => !(s.optional || s.elective) && s.year < below && Math.abs(s.year - year) <= WINDOW).map((s) => s.id);
   return { unit: null, order, offset: from, end: to, start: Math.max(0, Math.min(order.length - 1, start - from)), max: MAX_QUESTIONS };
 }
 
@@ -125,7 +125,7 @@ export class Skim {
       // Nothing known in the window: only then the years below it are
       // searched too, right after it.
       if (!this.seg.unit && this.seg.offset > 0 && boundary === 0 && !this.seg.below) {
-        const order = SKILLS.slice(0, this.seg.offset).filter((s) => !s.optional).map((s) => s.id);
+        const order = SKILLS.slice(0, this.seg.offset).filter((s) => !(s.optional || s.elective)).map((s) => s.id);
         this.plan.splice(this.part + 1, 0, { unit: null, order, offset: 0, end: this.seg.offset, start: order.length - 1, max: MAX_QUESTIONS, below: true });
       }
     }
@@ -191,7 +191,7 @@ export class Skim {
         this.profile.placement.boundary = global(r);
       } else applyPlacement(this.profile, r.boundary);
       if (first === null && r.order[r.boundary]) first = r.order[r.boundary];
-      else if (first === null && r.offset != null) first = SKILLS.find((s, i) => i >= r.offset && !s.optional && !this.profile.skills[s.id]?.testedOut)?.id ?? null;
+      else if (first === null && r.offset != null) first = SKILLS.find((s, i) => i >= r.offset && !(s.optional || s.elective) && !this.profile.skills[s.id]?.testedOut)?.id ?? null;
     }
     const main = results[0];
     // The boundary inside the unit (the entry skills of other units aside),

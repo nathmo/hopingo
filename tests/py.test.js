@@ -139,7 +139,7 @@ test('French error messages, with their line', () => {
   assert.match(e.message, /^indentation/);
   assert.match(errorOf('x = (1 + 2').message, /parenthèse ou un crochet n'est pas fermé/);
   assert.match(errorOf('import numpy').message, /numpy n'est pas disponible/);
-  assert.match(errorOf('import os').message, /seul le module math/);
+  assert.match(errorOf('import os').message, /le module « os » n'existe pas ici/);
   assert.match(errorOf('f = lambda x: x').message, /lambda/);
   assert.match(errorOf('v = [i for i in range(3)]').message, /compréhensions/);
   assert.match(errorOf('for i in range(2.5):\n    pass').message, /range demande des entiers/);

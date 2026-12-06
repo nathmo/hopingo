@@ -12,6 +12,7 @@ import { UNI_UNITS, UNI_SKILLS, UNBUILT } from './uni/index.js';
 import { localize } from '../i18n.js';
 import { PHYS_UNITS, PHYS_SKILLS } from './physique/index.js';
 import { TYPING_UNIT, TYPING_SKILLS } from '../typing/skills.js';
+import { PY_UNIT, PY_SKILLS } from './python/skills.js';
 
 export const UNITS = [
   { id: 'calcul', title: 'Calcul mental', color: '#f08c00', ready: true },
@@ -33,6 +34,8 @@ export const UNITS = [
   { id: 'geometrie', title: 'Géométrie calculée', color: '#a61e4d', ready: true },
   { id: 'melanges', title: 'Calculs mélangés', color: '#c2255c', ready: true },
   ...PHYS_UNITS,
+  // Python: on the path, never assumed known (js/content/python/skills.js).
+  PY_UNIT,
   // The typing course: optional, opened from the map (js/typing/skills.js).
   TYPING_UNIT,
   ...UNI_UNITS,
@@ -1343,7 +1346,7 @@ const MELANGES = [
 ];
 
 const UNIT_ORDER = UNITS.map((u) => u.id);
-const DECLARED = [...CALCUL, ...FRACTIONS, ...RELATIFS, ...ARITHMETIQUE, ...PROPORTION, ...UNITES, ...PUISSANCES, ...RACINES, ...ALGEBRE, ...FACTORISATION, ...EQUATIONS, ...FORMULES, ...FONCTIONS, ...SECOND, ...RATIONNELLES, ...SYNTHESE, ...GEOMETRIE, ...MELANGES, ...PHYS_SKILLS, ...TYPING_SKILLS, ...UNI_SKILLS];
+const DECLARED = [...CALCUL, ...FRACTIONS, ...RELATIFS, ...ARITHMETIQUE, ...PROPORTION, ...UNITES, ...PUISSANCES, ...RACINES, ...ALGEBRE, ...FACTORISATION, ...EQUATIONS, ...FORMULES, ...FONCTIONS, ...SECOND, ...RATIONNELLES, ...SYNTHESE, ...GEOMETRIE, ...MELANGES, ...PHYS_SKILLS, ...PY_SKILLS, ...TYPING_SKILLS, ...UNI_SKILLS];
 
 // Prerequisites on skills of modules not built yet stand for built ones
 // (content/uni/index.js). The catalogue's list stays in `declaredPrereqs`.
@@ -1370,7 +1373,9 @@ for (const u of UNITS) localize(u, ['title']);
 function topological(skills) {
   // Optional skills (the typing course) come last: they are never on the
   // automatic path, and the order of the others does not move with them.
-  const key = (s, i) => [s.optional ? 1 : 0, s.year, UNIT_ORDER.indexOf(s.unit), i];
+  // Elective skills (Python) come after the school and university ones: the
+  // placement, which works on indices, never reaches them.
+  const key = (s, i) => [s.optional ? 2 : s.elective ? 1 : 0, s.year, UNIT_ORDER.indexOf(s.unit), i];
   const less = (a, b) => { for (let k = 0; k < 4; k++) if (a[k] !== b[k]) return a[k] < b[k]; return false; };
   const placed = new Set();
   const out = [];
@@ -1402,6 +1407,9 @@ export const skillIndex = (id) => SKILL_BY_ID[id].index;
 
 // Skills that block nothing and that the path skips (spec §8.2).
 export const isOptional = (id) => !!SKILL_BY_ID[id]?.optional;
+// On the path, but never counted as known because of the student's year.
+export const isElective = (id) => !!SKILL_BY_ID[id]?.elective;
+export const offPlacement = (s) => !!(s.optional || s.elective);
 
 // Mastery waits for a level-5 item done alone (spec §9.2). Default: from
 // the CMS year (12.5) on.
@@ -1451,6 +1459,6 @@ export function skimStartIndex(year, trackId) {
   const shift = TRACKS.find((t) => t.id === trackId)?.shift ?? 0;
   const effective = year + (hasTrack(year) ? shift : 0);
   let idx = 0;
-  SKILLS.forEach((s, i) => { if (s.year < effective && !s.optional) idx = i; });
+  SKILLS.forEach((s, i) => { if (s.year < effective && !s.optional && !s.elective) idx = i; });
   return idx;
 }
