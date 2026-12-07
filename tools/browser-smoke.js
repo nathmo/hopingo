@@ -5,9 +5,9 @@
 // (or Chrome) headless, drives it through the Chrome DevTools Protocol with
 // Node's global WebSocket (Node 22+, no package), and checks:
 //   start    the app loads without errors; profiles 7H, Gymnase and BA1 are
-//            created through the screens, and the map draws every unit;
-//   map      the map in French and English, phone and wide screen: the rail of
-//            years jumps to its band (screenshots map-<lang>-<width>-<year>).
+//            created through the screens, and the topic pages draw every skill;
+//   map      the topics in French and English, phone and wide screen: the
+//            topic of « Continuer » opens on its stop (map-<lang>-<width>-<topic>).
 //   mount    every university skill, levels 1 to 5 and each exam variant it
 //            declares, N items each (--per), mounted by the lesson screen:
 //            no exception or console error, no « undefined », « NaN »,
@@ -1251,16 +1251,29 @@ async function phaseStart() {
       await S.wait(50);
       if (!S.click('Commencer depuis le début')) return {err: 'no skip button on ' + document.querySelector('#app').className};
       await S.wait(100);
-      // The map draws a unit as one lane of the tree (home.js).
-      const units = [...document.querySelectorAll('.tree .lane')];
-      const nodes = document.querySelectorAll('.node').length;
-      return {screen: document.querySelector('#app').className, units: units.length, ready: units.filter((u) => !u.classList.contains('locked')).length, nodes,
-        all: S.M.skills.UNITS.length, skills: S.M.skills.SKILLS.length, scan: S.scan(), exams: document.querySelectorAll('.unit-tools .btn.secondary').length};
+      // The home screen shows the topics; every topic page draws its chapters (home.js).
+      const topics = [...document.querySelectorAll('.topic-card')].map((c) => c.dataset.topic);
+      let units = 0; let nodes = 0; const scan = S.scan();
+      for (const id of topics) {
+        S.M.app.go('home', { topic: id });
+        await S.wait(40);
+        units += document.querySelectorAll('section.chapter').length;
+        // Unfold everything, to count the stops.
+        for (const b of [...document.querySelectorAll('.chapter.folded .trail-fold')]) b.click();
+        nodes += document.querySelectorAll('.trail .node').length;
+        scan.push(...S.scan());
+      }
+      S.M.app.go('home', { topic: null });
+      await S.wait(40);
+      return {screen: document.querySelector('#app').className, units, nodes, topics: topics.length,
+        all: S.M.skills.UNITS.filter((u) => u.ready).length, skills: S.M.skills.SKILLS.length, scan, exams: 0};
     })()`);
     if (r.err) { fail('start', label, r.err); continue; }
-    log(`  ${label}: ${r.screen}, ${r.units}/${r.all} units drawn, ${r.nodes} stops for ${r.skills} skills, ${r.exams} exam buttons`);
+    log(`  ${label}: ${r.screen}, ${r.topics} topics, ${r.units} chapters, ${r.nodes} stops for ${r.skills} skills`);
     if (r.screen !== 'screen-home') fail('start', label, `ends on ${r.screen}`);
-    if (r.units !== r.all) fail('start', label, `${r.units} units drawn of ${r.all}`);
+    // A unit lending a skill to another topic is drawn twice (equations).
+    if (r.units < r.all) fail('start', label, `${r.units} chapters drawn of ${r.all}`);
+    if (r.nodes !== r.skills) fail('start', label, `${r.nodes} stops for ${r.skills} skills`);
     for (const s of r.scan) fail('start', `${label} map`, s);
     await shot(`map-${label}`);
     for (const e of await cdp.call('takeErrors')) fail('start', label, e);
@@ -1272,11 +1285,11 @@ async function phaseStart() {
   await shot('first-lesson-BA1');
 }
 
-// The map as a tree on its side (home.js) and the language setting: in French
-// and in English, on a phone and on a wide screen, the strip of years jumps
-// to its band. Screenshots map-<lang>-<width>-<year>.
+// The map (home.js) and the language setting: in French and in English,
+// on a phone and on a wide screen, the topics, then a topic page opened on
+// the stop to do. Screenshots map-<lang>-<width>-<topic>.
 async function phaseMap() {
-  log('\n== map: bands, rail of years, language');
+  log('\n== map: topics, trails, language');
   for (const lang of ['fr', 'en']) {
     await cdp.send('Runtime.evaluate', { expression: `localStorage.setItem('hopingo.lang', '${lang}')` });
     await load('', null); // this phase sets the language itself
@@ -1290,32 +1303,26 @@ async function phaseMap() {
           p.placement.done = true;
           app.save();
         }
-        app.go('home');
+        app.go('home', { topic: null });
         await S.wait(100);
-        const out = { lang: document.documentElement.lang, bands: document.querySelectorAll('.band').length, rail: document.querySelectorAll('.rail-year').length, cta: document.querySelector('.cta .btn.primary')?.firstChild?.textContent, jumps: [] };
-        for (const y of ['9', '13']) {
-          document.querySelector('.rail-year[data-year="' + y + '"]').click();
-          await S.wait(900);
-          // The tree lies on its side: the band comes to the left of the frame.
-          const top = document.querySelector('.band[data-year="' + y + '"]').getBoundingClientRect().left - document.querySelector('.tree-scroll').getBoundingClientRect().left;
-          out.jumps.push({ y, top: Math.round(top), active: document.querySelector('.rail-year.active')?.dataset.year });
-        }
-        return { ...out, errors: S.takeErrors() };
+        const here = document.querySelector('.topic-card.here')?.dataset.topic;
+        const out = { lang: document.documentElement.lang, topics: document.querySelectorAll('.topic-card').length, here, cta: document.querySelector('.cta .btn.primary')?.firstChild?.textContent };
+        document.querySelector('.topic-card.here, .topic-card').click();
+        await S.wait(150);
+        const cur = document.querySelector('.node.current');
+        const box = cur?.getBoundingClientRect();
+        out.current = cur ? Math.round(box.top) : null;
+        out.unfolded = document.querySelectorAll('.chapter:not(.folded)').length;
+        out.chapters = document.querySelectorAll('.chapter').length;
+        return { ...out, errors: S.takeErrors(), scan: S.scan() };
       })()`);
-      for (const e of r.errors) fail('map', `${lang} ${width}`, e);
+      for (const e of [...r.errors, ...r.scan]) fail('map', `${lang} ${width}`, e);
       if (r.lang !== lang) fail('map', `${lang} ${width}`, `page language ${r.lang}`);
       if (lang === 'en' && r.cta !== 'Continue' && r.cta !== 'Review') fail('map', `${lang} ${width}`, `call to action in ${r.cta}`);
-      if (r.rail !== r.bands) fail('map', `${lang} ${width}`, `${r.rail} years on the rail for ${r.bands} bands`);
-      for (const j of r.jumps) {
-        if (j.top < -4 || j.top > 220) fail('map', `${lang} ${width} rail ${j.y}`, `band at ${j.top}px from the left`);
-        if (j.active !== j.y) fail('map', `${lang} ${width} rail ${j.y}`, `rail lights ${j.active}`);
-      }
-      log(`  ${lang} ${width}px: ${r.bands} bands, rail jumps ${r.jumps.map((j) => `${j.y}→${j.top}px`).join(', ')}`);
-      // Screenshots of a band of the school years and of BA1.
-      for (const y of ['9', '13']) {
-        await cdp.eval(`(async () => { document.querySelector('.rail-year[data-year="${y}"]').click(); await window.__smoke.wait(900); return 1; })()`);
-        await shot(`map-${lang}-${width}-${y === '9' ? '9H' : 'BA1'}`);
-      }
+      if (!r.here) fail('map', `${lang} ${width}`, 'no topic says « Ici »');
+      if (r.current == null || r.current < 0 || r.current > 900) fail('map', `${lang} ${width}`, `the stop to do is at ${r.current}px`);
+      log(`  ${lang} ${width}px: ${r.topics} topics, « ici » in ${r.here}, ${r.unfolded}/${r.chapters} chapters unfolded, stop to do at ${r.current}px`);
+      await shot(`map-${lang}-${width}-${r.here}`);
     }
   }
   await cdp.send('Runtime.evaluate', { expression: 'localStorage.removeItem(\'hopingo.lang\')' });

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { SKILLS, SKILL_BY_ID, unitPath } from '../js/content/skills.js';
+import { SKILLS, SKILL_BY_ID, UNITS, unitPath } from '../js/content/skills.js';
 import { newProfileData } from '../js/engine/rewards.js';
 import { Skim, placementPlan, placementWindow, WINDOW } from '../js/engine/placement.js';
 import { makeRng } from '../js/content/random.js';
@@ -18,7 +18,9 @@ import { LAYOUTS, strokesOf, keysOf, HOME } from '../js/typing/layouts.js';
 import { LESSONS, lessonText, scoreOf, starsOf, charsOf } from '../js/typing/lessons.js';
 import { TEMPLATES, drawProblem } from '../js/content/physique/problems.js';
 import { sigText } from '../js/content/physique/homework.js';
-import { treeLayout, hardPrereqs, bandOf } from '../js/engine/tree-layout.js';
+import { hardPrereqs, bandOf } from '../js/engine/tree-layout.js';
+import { TOPICS, topicOf, topicSections, topicSkills } from '../js/content/topics.js';
+import { trailLayout, trailPath } from '../js/engine/trail.js';
 import { dueSkills, nextFocus } from '../js/engine/learner.js';
 
 const T0 = Date.UTC(2026, 10, 18);
@@ -282,26 +284,36 @@ test('homework texts are all in English', () => {
 
 // ---------- the map as a tree, the animated explanations ----------
 
-test('the tree: every edge goes right, no two stops share a place, only hard requirements', () => {
-  const L = treeLayout();
-  assert.equal(Object.keys(L.nodes).length, SKILLS.length);
-  const seen = new Set();
-  for (const n of Object.values(L.nodes)) {
-    const k = `${n.col}:${n.row}`;
-    assert.ok(!seen.has(k), `two stops at ${k}`);
-    seen.add(k);
-    assert.ok(n.col >= 0 && n.col < L.cols && n.row >= 0 && n.row < L.rows);
+test('the map: topics hold every skill once; trails go down and never cross', () => {
+  const ready = new Set(UNITS.filter((u) => u.ready).map((u) => u.id));
+  const all = TOPICS.flatMap((x) => topicSkills(x.id));
+  assert.equal(new Set(all).size, all.length, 'a skill in two topics');
+  assert.equal(all.length, SKILLS.filter((s) => ready.has(s.unit)).length);
+  for (const s of SKILLS) if (ready.has(s.unit)) assert.ok(TOPICS.some((x) => x.id === topicOf(s.id)), s.id);
+  assert.equal(topicOf('eq-systems'), 'alglin');
+  assert.equal(topicOf('py-print'), 'python');
+  assert.ok(!TOPICS.find((x) => x.id === 'python').years && !TOPICS.find((x) => x.id === 'physique').years);
+  for (const x of TOPICS) {
+    for (const sec of topicSections(x.id)) {
+      // Inside a chapter, the order of the trail respects what each stop needs.
+      const at = Object.fromEntries(sec.skills.map((id, i) => [id, i]));
+      for (const id of sec.skills) for (const q of SKILL_BY_ID[id].prereqs) if (q in at) assert.ok(at[q] < at[id], `${id} before ${q}`);
+      const L = trailLayout(sec.skills, { years: x.years });
+      assert.equal(L.stops.length, sec.skills.length);
+      // Every step goes down: a line that only goes down cannot cross itself.
+      L.stops.slice(1).forEach((st, i) => assert.ok(st.y > L.stops[i].y + 80, `${sec.unit.id}: stops too close`));
+      for (const st of L.stops) assert.ok(st.x >= 80 && st.x <= 260 && st.y < L.height);
+      // Year lines only where the topic follows the school, between two stops.
+      if (!x.years) assert.equal(L.marks.length, 0);
+      else {
+        assert.ok(L.marks.length >= 1);
+        L.marks.slice(1).forEach((m, i) => assert.ok(m.year > L.marks[i].year));
+        for (const m of L.marks) assert.ok(!L.stops.some((st) => Math.abs(st.y - m.y) < 36), `${sec.unit.id}: year line on a stop`);
+      }
+      assert.ok(/^M[\d.]+,[\d.]+( C[\d., ]+)*$/.test(trailPath(L.stops)));
+    }
   }
-  for (const e of L.edges) assert.ok(L.nodes[e.from].col < L.nodes[e.to].col, `${e.from} → ${e.to}`);
-  // Bands in the order of the years, and a skill never before its own year.
-  L.bands.slice(1).forEach((b, i) => assert.ok(b.col0 === L.bands[i].col0 + L.bands[i].cols));
-  for (const s of SKILLS) assert.ok(L.nodes[s.id].band >= bandOf(s.year), s.id);
-  // Lanes of two units never overlap.
-  for (const a of L.units) for (const b of L.units) {
-    if (a === b) continue;
-    const apart = a.col1 < b.col0 || b.col1 < a.col0 || a.y + a.rows <= b.y || b.y + b.rows <= a.y;
-    assert.ok(apart, `${a.unit.id} and ${b.unit.id} overlap`);
-  }
+  for (const s of SKILLS) assert.ok(bandOf(s.year) <= s.year, s.id);
   // The reduction keeps what blocks: every prerequisite is still reached through the hard ones.
   const reach = (id, seenIds = new Set()) => { for (const p of hardPrereqs(id)) if (!seenIds.has(p)) { seenIds.add(p); reach(p, seenIds); } return seenIds; };
   for (const s of SKILLS.filter((x) => x.year < 13)) {

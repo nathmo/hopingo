@@ -29,7 +29,8 @@ export function topBar(app) {
 }
 
 export function bottomNav(app, current) {
-  const item = (name, icon, label) => h(`button.nav-item${current === name ? '.active' : ''}`, { onclick: () => app.go(name) }, h('span.nav-icon', icon), h('span', label));
+  // « Chemin » from the path itself goes back to the topics.
+  const item = (name, icon, label) => h(`button.nav-item${current === name ? '.active' : ''}`, { onclick: () => app.go(name, current === 'home' && name === 'home' ? { topic: null } : {}) }, h('span.nav-icon', icon), h('span', label));
   return h('nav.bottomnav',
     item('home', '🧭', t('Chemin')),
     item('traps', '🪤', t('Pièges')),
