@@ -8,7 +8,7 @@
 // power, √, π, e, functions, |·|, letters, relations, « ; ») and every key
 // of the answer, the start line and the reference lines.
 
-import { KEYSETS, NAV, FN_NAMES, isLetter, tabsOf } from './keypad.js';
+import { KEYSETS, NAV, FN_NAMES, isLetter, tabsOf, layoutChars, walkLayout } from './keypad.js';
 import { segmentsOf } from '../judges/lines.js';
 import { judgeFor } from '../judges/index.js';
 
@@ -78,18 +78,39 @@ function naturalKey(text, i) {
 
 // The keys to press to write text, longest key first. → {keys, missing}:
 // missing are the keys the keypad would need (natural keys).
+//
+// The fraction key leaves the caret in the denominator, ^ in the exponent:
+// ▶ leaves them. Their brackets are the box's own (not typed), and the
+// closing one is ▶ too.
 export function planKeys(text, keys) {
   const t = keyNormal(text);
   const outs = [...new Set(keys)].filter((k) => !NAV.has(k)).map((k) => [k, keyText(k)]).sort((a, b) => b[1].length - a[1].length);
+  // Positions in code points: where a denominator ends, its hidden brackets.
+  const cps = [...t];
+  const L = layoutChars(cps);
+  const exits = new Map();
+  const skip = new Set();
+  const close = new Set();
+  walkLayout(L.items, (it) => {
+    const d = it.k === 'frac' ? it.den : it.k === 'pow' ? it.e : null;
+    if (!d) return;
+    if (d.hide && (d.role === 'den' || d.role === 'exp')) { skip.add(d.open); close.add(d.close); } else exits.set(d.end, (exits.get(d.end) || 0) + 1);
+  });
   const plan = [];
   const missing = [];
+  let cp = 0;
+  const after = () => { for (let n = exits.get(cp) || 0; n > 0; n--) plan.push('right'); };
   for (let i = 0; i < t.length;) {
+    if (skip.has(cp)) { i += 1; cp += 1; continue; }
+    if (close.has(cp)) { plan.push('right'); i += 1; cp += 1; after(); continue; }
     const hit = outs.find(([, o]) => t.startsWith(o, i));
-    if (hit) { plan.push(hit[0]); i += hit[1].length; continue; }
-    const k = naturalKey(t, i);
-    missing.push(k);
+    const k = hit ? hit[0] : naturalKey(t, i);
+    const out = hit ? hit[1] : keyText(k);
+    if (!hit) missing.push(k);
     plan.push(k);
-    i += keyText(k).length;
+    i += out.length;
+    cp += [...out].length;
+    after();
   }
   return { keys: plan, missing };
 }

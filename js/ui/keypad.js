@@ -232,6 +232,43 @@ export function layoutChars(chars) {
   return { items, hidden, dead, groups };
 }
 
+// Every node of a layout, depth first.
+export function walkLayout(items, fn) {
+  for (const it of items || []) {
+    if (!it) continue;
+    fn(it);
+    for (const k of ['body', 'num', 'den', 'b', 'e', 'a']) {
+      const v = it[k];
+      if (Array.isArray(v)) walkLayout(v, fn);
+      else if (v && typeof v === 'object') walkLayout([v], fn);
+    }
+  }
+}
+
+// The text of the typed characters: a denominator or an exponent that holds
+// one thing is written without its hidden brackets (3/(4) is 3/4, x^(2) is
+// x^2, 10^(-3) is 10^-3).
+export function valueOf(chars) {
+  const L = layoutChars(chars);
+  const drop = new Set();
+  // One thing (or minus one thing in an exponent), and no digit right after
+  // that would glue to it (1/(2)3 stays).
+  // Under a bar: anything but another fraction. In an exponent: a number
+  // or a letter, or minus a number (10^-3); e^(-x) keeps its brackets.
+  const plain = (it) => it.k === 'num' || (it.k === 'ch' && it.letter);
+  const single = (g, role) => (role === 'den'
+    ? g.body.length === 1 && g.body[0].k !== 'frac'
+    : (g.body.length === 1 && plain(g.body[0])) || (g.body.length === 2 && chars[g.body[0].i] === '-' && g.body[1].k === 'num'));
+  // A digit right after would glue to it (1/(2)3, 1/(2),5 stay).
+  const glues = (i) => /[0-9]/.test(chars[i] ?? '') || (/[,.]/.test(chars[i] ?? '') && /[0-9]/.test(chars[i + 1] ?? ''));
+  walkLayout(L.items, (it) => {
+    const g = it.k === 'frac' ? it.den : it.k === 'pow' ? it.e : null;
+    const role = it.k === 'frac' ? 'den' : 'exp';
+    if (g && g.hide && g.role === role && single(g, role) && !glues(g.close + 1)) { drop.add(g.open); drop.add(g.close); }
+  });
+  return chars.filter((_, i) => !drop.has(i)).join('');
+}
+
 // Moves a caret off the positions the drawing does not show apart.
 export function settle(L, caret, dir = 1, n = Infinity) {
   let c = caret;
@@ -256,7 +293,7 @@ export class MathModel {
     this.caret = 0;
   }
 
-  get value() { return this.chars.join(''); }
+  get value() { return valueOf(this.chars); }
 
   set(str) {
     this.chars = [...String(str).replace(/−/g, '-')];
@@ -283,8 +320,12 @@ export class MathModel {
       // At the end of a numerator, the fraction key goes to the denominator.
       if (ch[c] === '/') { this.caret = settle(L, c + 1, 1, n); return true; }
       if (ch[c] === ')' && L.hidden.has(c) && ch[c + 1] === '/') { this.caret = settle(L, c + 2, 1, n); return true; }
+      // After something: it goes on top, and the caret waits in the
+      // denominator, which takes everything typed (1/(I×U), 1/(3+4)) until
+      // ▶ or « ) » leaves it.
       if (endsAtom(ch, c)) {
-        this.insert('/');
+        ch.splice(c, 0, '/', '(', ')');
+        this.caret = c + 2;
         return true;
       }
       // Nothing to put on top: an empty fraction, the caret in the numerator.
@@ -293,15 +334,39 @@ export class MathModel {
       return true;
     }
     if (k === '^') {
-      // An exponent needs something to raise, and only one at a time.
-      if (!endsAtom(ch, c) || ch.slice(0, c).join('').match(/\^-?\d*$/)) return false;
-      this.insert('^');
+      // An exponent needs something to raise. Like the fraction: a raised
+      // box, the caret waits in it (x^(n+1), 10^(-3)) until ▶ or « ) ».
+      if (!endsAtom(ch, c)) return false;
+      ch.splice(c, 0, '^', '(', ')');
+      this.caret = c + 2;
       return true;
     }
     // A closing bracket typed before one that is already there steps over it.
     if (k === ')' && ch[c] === ')') { this.caret = settle(L, c + 1, 1, n); return true; }
+    // = and ; never belong under a bar or in an exponent: step out first.
+    if (k === '=' || k === ';') {
+      for (let g = this.holder(); g; g = this.holder()) this.caret = settle(this.layout(), g.close + 1, 1, ch.length);
+    }
+    // An opening bracket brings its closing one: what follows goes inside.
+    if (k && (k === '(' || isOpenChunk(k))) {
+      ch.splice(this.caret, 0, k, ')');
+      this.caret += 1;
+      return true;
+    }
     if (k) this.insert(k);
     return true;
+  }
+
+  // The hidden group (denominator, exponent…) the caret is directly in:
+  // null inside visible brackets or a function, C(9;3) keeps its « ; ».
+  holder() {
+    let best = null;
+    walkLayout(this.layout().items, (g) => {
+      if (g.k !== 'grp' || g.close == null) return;
+      const at = g.fn ?? g.open;
+      if (at < this.caret && this.caret <= g.close && (!best || at > (best.fn ?? best.open))) best = g;
+    });
+    return best?.hide ? best : null;
   }
 
   backspace(L) {
@@ -332,6 +397,8 @@ export class MathModel {
     }
     // Just after a hidden closing bracket: step into the group.
     if (ch[b] === ')' && L.hidden.has(b)) { this.caret = b; return true; }
+    // An empty pair of brackets goes whole.
+    if ((ch[b] === '(' || isOpenChunk(ch[b])) && ch[c] === ')') { ch.splice(b, 2); this.caret = settle(layoutChars(ch), b, -1, ch.length); return true; }
     ch.splice(b, 1);
     this.caret = settle(layoutChars(ch), b, -1, ch.length);
     return true;

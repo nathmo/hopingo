@@ -5,7 +5,7 @@
 // the previous line.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderChars, layoutChars, MathModel, KEYSETS } from '../js/ui/keypad.js';
+import { renderChars, layoutChars, MathModel, KEYSETS, valueOf } from '../js/ui/keypad.js';
 import { keysForItem, typedTexts, planKeys, keyNormal, promptKeys } from '../js/ui/keys-needed.js';
 import { StepChain, stepSpecOf } from '../js/judges/steps.js';
 import { LinesRun } from '../js/judges/lines.js';
@@ -112,24 +112,49 @@ test('typing: the empty fraction, the denominator, stepping out', () => {
   m.pressKey('+');
   m.pressKey('2');
   assert.equal(m.value, '(1)/(x+1)+2');
-  // x + 12, fraction, x = 7, as written.
+  // x + 12, fraction, x = 7, as written: « = » leaves the denominator.
   const e = new MathModel();
   for (const k of ['x', '+', '1', '2', 'frac', 'x', '=', '7']) e.pressKey(k);
   assert.equal(e.value, 'x+12/x=7');
-  // ( after the bar goes into the denominator; ) steps over a closing bracket.
+  // After the bar, everything goes under it until ▶ (E/(I×U), 1/(3+4)).
   const d = new MathModel();
-  for (const k of ['1', 'frac', '(', 'x', '+', '1', ')', '×', 'x']) d.pressKey(k);
+  for (const k of ['1', 'frac', 'x', '+', '1', 'right', '×', 'x']) d.pressKey(k);
   assert.equal(d.value, '1/(x+1)×x');
+  const f = new MathModel();
+  for (const k of ['E', 'frac', 'I', '×', 'U']) f.pressKey(k);
+  assert.equal(f.value, 'E/(I×U)');
+  assert.equal(text(inner(renderChars(f.chars, f.caret), 'm-d')), 'I×U');
+  // One thing under the bar is written without brackets.
+  const g = new MathModel();
+  for (const k of ['3', 'frac', '4', 'right', '+', '1', 'frac', '2']) g.pressKey(k);
+  assert.equal(g.value, '3/4+1/2');
+  // « ) » also leaves the denominator; a bracket typed inside stays inside.
+  const h2 = new MathModel();
+  for (const k of ['1', 'frac', '(', 'x', '+', '1', ')', '(', 'x', '-', '1', ')', ')', '+', '2']) h2.pressKey(k);
+  assert.equal(h2.value, '1/((x+1)(x-1))+2');
+  // A bracket brings its closing one; ⌫ on an empty pair removes both.
+  const q = new MathModel();
+  q.pressKey('(');
+  assert.equal(q.value, '()');
+  q.pressKey('back');
+  assert.equal(q.value, '');
   // ⌫ on an empty fraction removes it.
   const b = new MathModel();
   b.pressKey('frac');
   b.pressKey('back');
   assert.equal(b.value, '');
-  // ^ needs something to raise; x^(n+1) by ( ).
+  // ^ needs something to raise, then opens a raised box: x^(n+1), 10^-3.
   const p = new MathModel();
   assert.equal(p.pressKey('^'), false);
-  for (const k of ['x', '^', '(', 'n', '+', '1', ')']) p.pressKey(k);
-  assert.equal(p.value, 'x^(n+1)');
+  for (const k of ['x', '^', 'n', '+', '1', 'right', '-', '2']) p.pressKey(k);
+  assert.equal(p.value, 'x^(n+1)-2');
+  const p2 = new MathModel();
+  for (const k of ['1', '0', '^', '-', '3']) p2.pressKey(k);
+  assert.equal(p2.value, '10^-3');
+  assert.match(renderChars(p2.chars, p2.caret), /m-sup[^]*caret/);
+  const p3 = new MathModel();
+  for (const k of ['x', '^', '2', 'right', '+', '1']) p3.pressKey(k);
+  assert.equal(p3.value, 'x^2+1');
   // ◀ and ▶ skip the positions next to hidden brackets.
   const r = new MathModel();
   r.set('1/(x+1)');
@@ -177,7 +202,8 @@ test('every item can be typed on its own keypad (school and university)', () => 
       const plan = planKeys(t, keys);
       const m = new MathModel();
       for (const k of plan.keys) m.pressKey(k);
-      if (plan.missing.length || m.value !== keyNormal(t)) fails.push(`${id} L${level}: « ${t} » → ${plan.missing.length ? `manque ${plan.missing.join(' ')}` : m.value}`);
+      // Compared in one form: a box's brackets around one thing dropped.
+      if (plan.missing.length || valueOf([...m.value]) !== valueOf([...keyNormal(t)])) fails.push(`${id} L${level}: « ${t} » → ${plan.missing.length ? `manque ${plan.missing.join(' ')}` : m.value}`);
     }
     // The question's own symbols are on the keypad.
     for (const k of promptKeys(it.prompt)) if (!keys.includes(k) && !(k === '√' && keys.includes('√('))) fails.push(`${id} L${level}: ${k} de l'énoncé`);

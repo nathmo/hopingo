@@ -145,7 +145,7 @@ export function tokenizeUnits(src, opts = {}) {
     }
     if ('·*×.'.includes(c)) { toks.push({ k: '·' }); continue; }
     if ('/÷'.includes(c)) { toks.push({ k: '/' }); continue; }
-    if ('^()-'.includes(c)) { toks.push({ k: c }); continue; }
+    if ('^()-√'.includes(c)) { toks.push({ k: c }); continue; }
     if (c === '[' || c === ']') continue;
     throw new UnitError(`Symbole inattendu : ${c}`);
   }
@@ -200,6 +200,12 @@ export function parseUnit(src, opts = {}) {
     if (!t) throw new UnitError('Unité attendue');
     if (t.k === 'u') return unitOf(t.s, opts);
     if (t.k === 'n' && t.v === 1) return one();
+    // √(m²/s²) = m/s: the powers are halved, and must stay whole.
+    if (t.k === '√') {
+      const u = power();
+      if (!u.d.every((x) => Number.isInteger(x / 2))) throw new UnitError('Racine d\'une unité impossible : les puissances doivent être paires');
+      return { f: Math.sqrt(u.f), d: dimPow(u.d, 0.5) };
+    }
     if (t.k === '(') {
       const u = product();
       if (peek()?.k !== ')') throw new UnitError('« ) » attendu');

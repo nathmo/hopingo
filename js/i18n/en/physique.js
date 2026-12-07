@@ -307,4 +307,5 @@ export default {
   "La batterie du téléphone": "The phone battery",
   "La batterie d'un téléphone ({U}) contient une charge de {Q}. Le téléphone consomme en moyenne {P}. Combien d'heures tient-il ?": "A phone battery ({U}) holds a charge of {Q}. The phone uses {P} on average. How many hours does it last?",
   "Une batterie de téléphone ({U}, {Q}) se vide en {t}. Quelle puissance moyenne le téléphone consomme-t-il ?": "A phone battery ({U}, {Q}) runs flat in {t}. What average power does the phone use?",
+  '✓ Ajouter': '✓ Add',
 };

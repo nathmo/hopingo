@@ -181,7 +181,9 @@ export function mountRecipe(item, ctx, body, { explainRule, solutionHtml }) {
     input = new MathInput({ keysets: [{ id: 'phys', keys }], placeholder, onEnter });
     keypadSlot.innerHTML = '';
     keypadSlot.append(input.keypad());
-    panel.append(h('div.answer-row', input.display));
+    // The keypad has no Enter: a visible button adds the line (or the value).
+    panel.append(h('div.answer-row', input.display,
+      h('button.btn.secondary.add-line', { type: 'button', onclick: () => onEnter() }, t('✓ Ajouter'))));
     return input;
   }
   const noKeys = () => { input = null; keypadSlot.innerHTML = ''; };
@@ -395,6 +397,12 @@ export function mountRecipe(item, ctx, body, { explainRule, solutionHtml }) {
   }
 
   function leave3() {
+    // A line still in the box is added first.
+    if (input?.value) {
+      const n = st.alg.length;
+      addAlg();
+      if (st.alg.length === n) return;
+    }
     if (!st.final) { message(t('Termine par une ligne {s} = … avec seulement des lettres connues.', { s: M(symHtml(pb.find)) }), 'bad'); return; }
     if (cancelledOf(pb) && !st.cancel) { message(t('Réponds d\'abord à la question sur ce qui s\'est simplifié.'), 'bad'); return; }
     if (item.feedback === 'leave' && !st.left3) {
@@ -427,7 +435,7 @@ export function mountRecipe(item, ctx, body, { explainRule, solutionHtml }) {
     for (const l of st.units) hist.append(lineRow(l, '='));
     panel.append(hist);
     if (!isActive(4)) { button.textContent = t('Étape suivante'); button.onclick = advance; return; }
-    setKeys(pad6(['kg', 'm', 's', 'K', 'A', '·', 'frac', '^', 'back', '(', ')', 'left', 'right', 'N', 'J', 'W', 'V']), t('des unités'), () => addUnit(dim));
+    setKeys(pad6(['kg', 'm', 's', 'K', 'A', '·', 'frac', '^', '√', 'back', '(', ')', 'left', 'right', 'N', 'J', 'W', 'V']), t('des unités'), () => addUnit(dim));
     const findU = unitText(quantityOf(pb.find)?.unit ?? '');
     const choice = (says, label) => h(`button.choice${st.unitVerdict === says ? '.selected' : ''}`, {
       type: 'button', 'data-id': says ? 'yes' : 'no', html: `<span class="choice-body">${label}</span>`,
