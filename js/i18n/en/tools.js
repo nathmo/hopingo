@@ -181,7 +181,6 @@ export default {
   "Mon clavier": "My keyboard",
   "Suisse romande (QWERTZ)": "Swiss French (QWERTZ)",
   "Suisse alémanique (QWERTZ)": "Swiss German (QWERTZ)",
-  "US / UK (QWERTY)": "US / UK (QWERTY)",
   "France (AZERTY)": "France (AZERTY)",
   "🖐 Comment placer ses mains": "🖐 How to place your hands",
   "🖐 Placer ses mains": "🖐 Placing your hands",

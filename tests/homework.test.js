@@ -14,7 +14,7 @@ import { RULE_BY_ID } from '../js/math/malrules.js';
 import { TABLES, place, read, convert, unitCell, cellCount } from '../js/math/convtable.js';
 import { keysForItem } from '../js/ui/keys-needed.js';
 import { idleDelay } from '../js/engine/idle.js';
-import { LAYOUTS, strokesOf, keysOf, HOME } from '../js/typing/layouts.js';
+import { LAYOUTS, strokesOf, keysOf, HOME, landmarksOf } from '../js/typing/layouts.js';
 import { LESSONS, lessonText, scoreOf, starsOf, charsOf } from '../js/typing/lessons.js';
 import { TEMPLATES, drawProblem } from '../js/content/physique/problems.js';
 import { sigText } from '../js/content/physique/homework.js';
@@ -165,6 +165,20 @@ test('typing: every layout can type every lesson, with the right fingers', () =>
   assert.deepEqual(strokesOf('ch-fr', 'z').map((s) => s.code), ['KeyY']);
   assert.deepEqual(strokesOf('us', 'z').map((s) => s.code), ['KeyZ']);
   assert.equal(strokesOf('us', 'j')[0].finger, 'RI');
+  // The US keyboard has its own shape (ANSI): no key next to left Shift,
+  // « \\ » above a one-row Enter; keys never overlap.
+  for (const lay of Object.keys(LAYOUTS)) {
+    const keys = keysOf(lay);
+    for (const a of keys) for (const b of keys) if (a !== b && a.y === b.y) assert.ok(a.x + a.w <= b.x + 1e-9 || b.x + b.w <= a.x + 1e-9, `${lay}: ${a.code} over ${b.code}`);
+    assert.ok(keys.every((k) => k.x >= 0 && k.x + k.w <= 15 + 1e-9), lay);
+  }
+  const us = keysOf('us');
+  assert.ok(!us.some((k) => k.code === 'IntlBackslash'));
+  assert.deepEqual([us.find((k) => k.code === 'Backslash').y, us.find((k) => k.code === 'Backslash').normal], [1, '\\']);
+  assert.equal(us.find((k) => k.code === 'KeyZ').x, 2.25);
+  assert.deepEqual(landmarksOf('us'), { top: 'qwerty', afterL: ';' });
+  assert.deepEqual(landmarksOf('ch-fr'), { top: 'qwertz', afterL: 'é' });
+  assert.deepEqual(landmarksOf('fr'), { top: 'azerty', afterL: 'm' });
 });
 
 test('typing: the lessons are optional skills on the path', () => {
@@ -199,6 +213,9 @@ test('typing: scores and stars', () => {
   assert.equal(starsOf(s), 2);
   assert.equal(starsOf(scoreOf({ chars: 100, errors: 10, seconds: 30 })), 0);
   assert.equal(starsOf(scoreOf({ chars: 150, errors: 0, seconds: 60 })), 3);
+  // « 95 % » on screen, accepted from 94 %.
+  assert.equal(starsOf({ accuracy: 0.94, wpm: 10 }), 1);
+  assert.equal(starsOf({ accuracy: 0.939, wpm: 30 }), 0);
 });
 
 // ---------- physics skills of the homework ----------

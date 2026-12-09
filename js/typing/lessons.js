@@ -207,9 +207,9 @@ export function scoreOf({ chars, errors, seconds }) {
   return { accuracy, wpm };
 }
 
-// Stars: 1 at 95 % right, 2 from 15 words a minute, 3 from 25.
+// Stars: 1 at 95 % right (accepted from 94 %), 2 from 15 words a minute, 3 from 25.
 export function starsOf({ accuracy, wpm }) {
-  if (accuracy < 0.95) return 0;
+  if (accuracy < 0.94) return 0;
   if (wpm >= 25) return 3;
   if (wpm >= 15) return 2;
   return 1;

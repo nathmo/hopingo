@@ -17,8 +17,9 @@ export const FINGER_NAMES = {
 export const HOME = { LP: 'KeyA', LR: 'KeyS', LM: 'KeyD', LI: 'KeyF', LT: 'Space', RT: 'Space', RI: 'KeyJ', RM: 'KeyK', RR: 'KeyL', RP: 'Semicolon' };
 
 // The physical rows: codes, where the row starts (key units), finger of
-// each key. Row 3 starts with the ISO key next to left Shift.
-const ROWS = [
+// each key. ISO (Europe): a key next to left Shift, a tall Enter. ANSI (US):
+// no key next to left Shift, « \\ » above a one-row Enter.
+const ISO_ROWS = [
   { x: 0, keys: ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
     fingers: ['LP', 'LP', 'LR', 'LM', 'LI', 'LI', 'RI', 'RI', 'RM', 'RR', 'RP', 'RP', 'RP'] },
   { x: 1.5, keys: ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
@@ -28,12 +29,25 @@ const ROWS = [
   { x: 1.25, keys: ['IntlBackslash', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
     fingers: ['LP', 'LP', 'LR', 'LM', 'LI', 'LI', 'RI', 'RI', 'RM', 'RR', 'RP'] },
 ];
+const ANSI_ROWS = [
+  ISO_ROWS[0],
+  { x: 1.5, keys: [...ISO_ROWS[1].keys], fingers: [...ISO_ROWS[1].fingers] },
+  { x: 1.75, keys: ISO_ROWS[2].keys.slice(0, 11), fingers: ISO_ROWS[2].fingers.slice(0, 11) },
+  { x: 2.25, keys: ISO_ROWS[3].keys.slice(1), fingers: ISO_ROWS[3].fingers.slice(1) },
+];
 // Keys that write nothing but are drawn: [code, x, y, w, label, finger].
-const SPECIAL = [
+const ISO_SPECIAL = [
   ['Tab', 0, 1, 1.5, '⇥', 'LP'], ['CapsLock', 0, 2, 1.75, '⇪', 'LP'], ['Enter', 13.75, 2, 1.25, '⏎', 'RP'],
   ['ShiftLeft', 0, 3, 1.25, '⇧', 'LP'], ['ShiftRight', 12.25, 3, 2.75, '⇧', 'RP'],
   ['Backspace', 13, 0, 2, '⌫', 'RP'], ['Space', 3.75, 4, 7, '', 'T'],
 ];
+const ANSI_SPECIAL = [
+  ['Tab', 0, 1, 1.5, '⇥', 'LP'], ['CapsLock', 0, 2, 1.75, '⇪', 'LP'], ['Enter', 12.75, 2, 2.25, '⏎', 'RP'],
+  ['ShiftLeft', 0, 3, 2.25, '⇧', 'LP'], ['ShiftRight', 12.25, 3, 2.75, '⇧', 'RP'],
+  ['Backspace', 13, 0, 2, '⌫', 'RP'], ['Space', 3.75, 4, 7, '', 'T'],
+];
+// The « \\ » key of ANSI: a key and a half, at the end of the top letter row.
+const ANSI_EXTRA = [{ code: 'Backslash', x: 13.5, y: 1, w: 1.5, finger: 'RP' }];
 
 // What each layout writes: code → [normal, with Shift]. Dead keys (^ ¨ `)
 // are left out of the lessons.
@@ -61,7 +75,8 @@ export const LAYOUTS = {
     map: L([...CH_COMMON, ['BracketLeft', 'ü', 'è'], ['Semicolon', 'ö', 'é'], ['Quote', 'ä', 'à']]),
   },
   us: {
-    label: 'US / UK (QWERTY)',
+    label: 'États-Unis (QWERTY US)',
+    physical: 'ansi',
     map: L([
       ...LETTERS(['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'], 'qwertyuiop'),
       ...LETTERS(['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL'], 'asdfghjkl'),
@@ -88,14 +103,25 @@ export const LAYOUTS = {
 
 // The keys of a layout, ready to draw.
 export function keysOf(layoutId) {
-  const map = LAYOUTS[layoutId].map;
+  const { map, physical } = LAYOUTS[layoutId];
+  const ansi = physical === 'ansi';
   const out = [];
-  ROWS.forEach((r, row) => r.keys.forEach((code, i) => {
+  const add = (code, x, y, w, finger) => {
     const [normal = '', shift = ''] = map[code] || [];
-    out.push({ code, x: r.x + i, y: row, w: 1, row, normal, shift, finger: r.fingers[i] });
-  }));
-  for (const [code, x, y, w, label, finger] of SPECIAL) out.push({ code, x, y, w, row: y, normal: label, shift: '', finger, special: true });
+    out.push({ code, x, y, w, row: y, normal, shift, finger });
+  };
+  (ansi ? ANSI_ROWS : ISO_ROWS).forEach((r, row) => r.keys.forEach((code, i) => add(code, r.x + i, row, 1, r.fingers[i])));
+  if (ansi) for (const k of ANSI_EXTRA) add(k.code, k.x, k.y, k.w, k.finger);
+  for (const [code, x, y, w, label, finger] of ansi ? ANSI_SPECIAL : ISO_SPECIAL) out.push({ code, x, y, w, row: y, normal: label, shift: '', finger, special: true });
   return out;
+}
+
+// How to recognise a keyboard: the first letters on the top row, and the
+// key right of L. → {top: 'qwertz', afterL: 'é'}
+export function landmarksOf(layoutId) {
+  const keys = keysOf(layoutId);
+  const at = (code) => keys.find((k) => k.code === code)?.normal ?? '';
+  return { top: ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY'].map(at).join(''), afterL: at('Semicolon') };
 }
 
 // char → [{code, finger}] to press: the key, and the Shift of the other

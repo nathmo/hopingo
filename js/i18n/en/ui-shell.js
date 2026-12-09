@@ -138,4 +138,8 @@ export default {
   "Grandeurs, énergie, la recette des problèmes.": "Quantities, energy, the recipe for problems.",
   "Clavier": "Keyboard",
   "Taper à dix doigts (facultatif).": "Typing with ten fingers (optional).",
+  "⌨️ Quel clavier veux-tu apprendre ?": "⌨️ Which keyboard do you want to learn?",
+  "en haut : {a} · après L : {b}": "top row: {a} · after L: {b}",
+  "🖐 Placer ses mains": "🖐 Placing your hands",
+  "États-Unis (QWERTY US)": "United States (US QWERTY)",
 };

@@ -14,7 +14,8 @@ import { layoutOf } from '../typing/items.js';
 import { typingKeyboard } from './typing-keyboard.js';
 import { defineScene } from './anim.js';
 
-export const PASS = 0.95;
+// Shown as 95 %, accepted from 94 %: one slip more is forgiven.
+export const PASS = 0.94;
 
 export function mountTyping(item, ctx, body) {
   const kb = typingKeyboard(item.layout);

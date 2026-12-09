@@ -13,7 +13,7 @@
 // A closed stop shows the prerequisite it waits for, and leads to it (in
 // another topic if need be).
 
-import { h, sheet, bubble } from '../dom.js';
+import { h, sheet, bubble, html } from '../dom.js';
 import { UNITS, SKILL_BY_ID, YEARS, unitSkills } from '../../content/skills.js';
 import {
   stars, isUnlocked, nextFocus, dueSkills, activeTraps, isDue, practiceSkill, missingPrereqs,
@@ -31,6 +31,8 @@ import { mountAnim, hasScene } from '../anim.js';
 import '../anim-scenes.js';
 import '../typing-item.js';
 import { t, tn } from '../../i18n.js';
+import { LAYOUTS, landmarksOf } from '../../typing/layouts.js';
+import { typingState } from './typing.js';
 
 const LEVEL_NAMES = ['', 'Découverte', 'Facile', 'Moyen', 'Difficile', 'Expert'];
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -124,6 +126,24 @@ function topicsMenu(root, app) {
   root.append(topBar(app), main, bottomNav(app, 'home'));
 }
 
+// The keyboard the typing course teaches: chosen on top of its topic, with
+// how to recognise each one (top row, key right of L).
+function keyboardPicker(p, app) {
+  const st = typingState(p);
+  return h('div.kb-picker',
+    h('h3', t('⌨️ Quel clavier veux-tu apprendre ?')),
+    h('div.kb-choices', Object.entries(LAYOUTS).map(([id, L]) => {
+      const m = landmarksOf(id);
+      return h(`button.kb-choice${st.layout === id ? '.selected' : ''}`, {
+        type: 'button', 'data-layout': id,
+        onclick: () => { st.layout = id; st.chosen = true; app.save(); app.go('home', { topic: 'clavier', noSheet: true }); },
+      },
+      h('b', t(L.label)),
+      h('small', html(t('en haut : {a} · après L : {b}', { a: `<kbd>${m.top.toUpperCase()}</kbd>`, b: `<kbd>${m.afterL}</kbd>` }))));
+    })),
+    h('button.btn.ghost.small', { type: 'button', onclick: () => app.go('typing') }, t('🖐 Placer ses mains')));
+}
+
 // ---------- level 2: a topic ----------
 
 function topicScreen(root, topicId, args, app) {
@@ -149,6 +169,7 @@ function topicScreen(root, topicId, args, app) {
       t('Continuer'), h('small', `${ts.icon} ${ts.title}`))
       : h('p.note', t('Tout ce thème est maîtrisé 👑 ou attend un autre thème.'))));
   main.append(...extras(p, app));
+  if (topicId === 'clavier') main.append(keyboardPicker(p, app));
 
   const node = (id, at) => {
     const s = SKILL_BY_ID[id];

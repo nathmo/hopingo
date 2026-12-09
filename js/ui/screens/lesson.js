@@ -261,7 +261,8 @@ export function lessonScreen(root, args, app) {
       cont);
     foot.querySelectorAll('button').forEach((b) => { if (b !== checkBtn) b.disabled = true; });
     if (checkBtn) checkBtn.style.visibility = 'hidden';
-    if (wrong) holdCorrection(cont);
+    // A typing drill has nothing to read: Continue at once.
+    if (wrong && item.type !== 'typing') holdCorrection(cont);
     else { canContinue = true; holdUntil = 0; cont.focus({ preventScroll: true }); }
   }
 
