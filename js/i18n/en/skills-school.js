@@ -439,4 +439,9 @@ export default {
   "Calculs mélangés 11H": "Mixed calculations 11H",
   "Tout ensemble : racines, exposants négatifs, fractions relatives.": "All together: roots, negative exponents, signed fractions.",
   "Racines et puissances passent avant × et ÷. Un exposant négatif donne l'inverse.": "Roots and powers come before × and ÷. A negative exponent gives the inverse.",
+  // frac-line-big
+  "Plus grand que 1 sur la droite": "Beyond 1 on the number line",
+  "Placer 5/2, 7/3… sur la droite, et voir que 5/2 = 10/4.": "Place 5/2, 7/3… on the line, and see that 5/2 = 10/4.",
+  "Une fraction peut dépasser 1 : <b>5/2</b>, ce sont 5 demis, donc 2 unités et encore un demi.<br>Si on coupe la droite plus finement, le point ne bouge pas : <b>5/2 = 10/4 = 15/6</b>. De même, 2/2 = 3/3 = 1.": "A fraction can be more than 1: <b>5/2</b> is 5 halves, so 2 units and one more half.<br>If the line is cut finer, the point does not move: <b>5/2 = 10/4 = 15/6</b>. Likewise, 2/2 = 3/3 = 1.",
+  "= 2 + 1/2 = 10/4": "= 2 + 1/2 = 10/4",
 };

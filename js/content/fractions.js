@@ -144,6 +144,75 @@ const DECIMALS = [
   [3, 2, '1,5'], [5, 2, '2,5'], [1, 5, '0,2'], [2, 5, '0,4'], [1, 100, '0,01'], [4, 2, '2'],
 ];
 
+// Fractions beyond 1 on the number line (5/2, 7/3…), and the same point
+// read on a line cut finer or coarser (5/2 = 10/4). The film of each item
+// is the line with its own numbers (js/ui/anim-scenes.js).
+GEN['frac-line-big'] = (level, rng) => {
+  // n/d > 1 and not a whole number, below max.
+  const beyond = (d, max) => {
+    let n = rng.int(d + 1, max * d - 1);
+    if (n % d === 0) n++;
+    return n;
+  };
+  const place = (max, den, n, d, note, anim, more = '') => ({
+    skill: 'frac-line-big', level, type: 'numberline',
+    prompt: t('Place {x} sur la droite.', { x: Fh(n, d) }),
+    line: { max, den }, target: valStr(n, d),
+    baits: [],
+    solution: [{ math: `${n}/${d}`, note }],
+    anim,
+    expectedSec: 15, key: `frac-line-big:place:${n}/${d}:${max}:${den}${more}`,
+  });
+  if (level === 1 || level === 2) {
+    // The line is cut like the fraction: count the steps from 0.
+    const d = level === 1 ? 2 : rng.pick([3, 4, 5]);
+    const max = level === 1 ? rng.pick([3, 4]) : rng.pick([2, 3]);
+    const n = beyond(d, max);
+    const q = Math.floor(n / d);
+    return place(max, d, n, d, t('{n} pas de 1/{d} depuis 0 : {q} unité(s) et encore {r}/{d}.', { n, d, q, r: n - q * d }), { id: 'frac-numline', n, d });
+  }
+  if (level === 3) {
+    // The line is cut finer than the fraction: 5/2 on a line in quarters.
+    const d = rng.pick([2, 3]);
+    const k = d === 2 ? rng.pick([2, 3, 4]) : 2;
+    const den = d * k;
+    const max = den * 3 <= 18 ? rng.pick([2, 3]) : 2;
+    const n = beyond(d, max);
+    return place(max, den, n, d, t('{n}/{d} = {k}/{den} : {k} graduations.', { n, d, k: n * k, den }), { id: 'frac-numline-equiv', n, d, ks: [k] });
+  }
+  if (level === 4) {
+    // Read a point beyond 1.
+    const den = rng.pick([2, 3, 4, 5, 6]);
+    const max = den <= 4 ? rng.pick([2, 3]) : 2;
+    const n = beyond(den, max);
+    const q = Math.floor(n / den);
+    return {
+      ...answerItem('frac-line-big', level, t('Quelle fraction est repérée par le point ?'), `${n}/${den}`, {
+        figure: { kind: 'line', max, den, mark: [n, den] },
+        solution: [{ math: `${n}/${den}`, note: t('{q} unité(s) = {a}/{den}, plus {r} graduation(s) : {n}/{den}.', { q, a: q * den, den, r: n - q * den, n }) }],
+        key: `read:${n}/${den}:${max}`,
+      }),
+      anim: { id: 'frac-numline', n, d: den },
+    };
+  }
+  // level 5: a whole number written as a fraction (6/3 = 2, 4/4 = 1), or a
+  // fraction whose line is cut coarser (6/4 on a line in halves).
+  if (rng.int(0, 1) === 0) {
+    const d = rng.pick([2, 3, 4]);
+    const w = rng.int(1, 3);
+    const max = w + 1;
+    const n = w * d;
+    return place(max, d, n, d, t('{n} ÷ {d} = {w} : {f} tombe sur le nombre entier {w}.', { n, d, w, f: `${n}/${d}` }), { id: 'frac-numline-equiv', n: w, d: 1, ks: [d] }, ':whole');
+  }
+  const den = rng.pick([2, 3]);
+  const k = 2;
+  const max = rng.pick([2, 3]);
+  const m = beyond(den, max); // the point, in steps of the line
+  const n = m * k;
+  const d = den * k;
+  return place(max, den, n, d, t('{n}/{d} = {m}/{den} (÷ {k} en haut et en bas) : {m} graduations.', { n, d, m, den, k }), { id: 'frac-numline-equiv', n: m, d: den, ks: [k] }, ':coarse');
+};
+
 GEN['frac-decimal'] = (level, rng) => {
   const basic = DECIMALS.slice(0, 6);
   if (level === 1 || level === 5) {

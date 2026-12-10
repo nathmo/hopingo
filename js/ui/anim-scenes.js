@@ -134,6 +134,96 @@ defineScene('frac-numline', ({ n = 5, d = 4 }) => {
   };
 });
 
+// ---------- one point, several fractions: the line cut finer ----------
+// The point n/d stays where it is; each unit is cut again (into d·k), the
+// steps up to the point are counted again: n/d = nk/dk = … (5/2 = 10/4 =
+// 15/6, 1/1 = 2/2 = 3/3). ks: the k after 1.
+
+defineScene('frac-numline-equiv', ({ n = 5, d = 2, ks = [2, 3] }) => {
+  const hi = Math.floor(n / d) + 1;
+  const levels = [1, ...ks];
+  const colour = [C.blue, C.yellow, C.violet, C.green];
+  const Y = 132;
+  const whole = n % d === 0 ? n / d : null;
+  let NL; let dot; let ticks; let arcs; let F; let eqs; let last;
+  return {
+    setup(S) {
+      NL = numberLine(S, 34, 326, Y, 0, hi, 1);
+      NL.g.setAttribute('opacity', 1);
+      // Per level: the small ticks (not on a whole number) and the steps.
+      ticks = levels.map((k, j) => {
+        const g = S.el('g', { opacity: 0 });
+        const D = d * k;
+        for (let i = 1; i < hi * D; i++) {
+          if (i % D) S.el('line', { x1: NL.x(i / D), x2: NL.x(i / D), y1: Y - 6, y2: Y + 6, stroke: colour[j], 'stroke-width': 1.6 }, g);
+        }
+        return g;
+      });
+      arcs = levels.map((k, j) => {
+        const D = d * k;
+        return Array.from({ length: n * k }, (_, i) => {
+          const x0 = NL.x(i / D); const x1 = NL.x((i + 1) / D);
+          return S.el('path', { d: `M${x0},${Y - 8} Q${(x0 + x1) / 2},${Y - 8 - Math.min(30, (x1 - x0) * 0.9)} ${x1},${Y - 8}`, fill: 'none', stroke: colour[j], 'stroke-width': 2, opacity: 0 });
+        });
+      });
+      dot = S.el('circle', { cx: NL.x(0), cy: Y, r: 7, fill: C.ink, stroke: C.bg, 'stroke-width': 2 });
+      // The fractions in a row at the top: n/d = nk/dk = … (= the whole number).
+      const m = levels.length + (whole != null ? 1 : 0);
+      const gap = Math.min(78, 300 / Math.max(1, m - 1));
+      const x = (j) => 180 - ((m - 1) * gap) / 2 + j * gap;
+      F = levels.map((k, j) => S.frac(x(j), 46, j ? 0 : n * k, d * k, { size: 22, fill: colour[j], opacity: 0 }));
+      eqs = Array.from({ length: m - 1 }, (_, j) => S.text(x(j) + gap / 2, 46, '=', { 'font-size': 22, opacity: 0 }));
+      last = whole != null ? S.text(x(m - 1), 46, String(whole), { 'font-size': 24, 'font-weight': 700, fill: C.green, opacity: 0 }) : null;
+    },
+    steps: [
+      {
+        say: d === 1
+          ? t('Sur la droite, un pas d\'une graduation à la suivante vaut {u} = 1.', { u: fr(1, 1) })
+          : t('Chaque unité est coupée en {d} parts égales : un petit pas vaut {u}.', { d, u: fr(1, d) }),
+        async run(S) { await S.show(ticks[0]); F[0].set(0, d); await S.show(F[0].g); },
+      },
+      {
+        say: t('On avance de {n} pas depuis 0 : le point est à {f}.', { n, f: fr(n, d) }),
+        async run(S) {
+          for (let i = 1; i <= n; i++) {
+            F[0].set(i, d);
+            await Promise.all([S.show(arcs[0][i - 1], 160), S.to(dot, { cx: NL.x(i / d) }, 300)]);
+          }
+        },
+      },
+      ...ks.map((k, idx) => {
+        const j = idx + 1;
+        return {
+          say: d === 1
+            ? t('On coupe chaque unité en {k} : un petit pas vaut {u}. Le point ne bouge pas, mais on compte {N} pas : {g}.', { k, u: fr(1, k), N: n * k, g: fr(n * k, d * k) })
+            : t('On coupe chaque {u} en {k} : une unité a maintenant {D} parts. Le point ne bouge pas, mais on compte {N} pas : {g}.', { u: fr(1, d), k, D: d * k, N: n * k, g: fr(n * k, d * k) }),
+          async run(S) {
+            await Promise.all([S.hide(ticks[j - 1], 300), ...arcs[j - 1].map((a) => S.hide(a, 300))]);
+            await S.show(ticks[j], 500);
+            await Promise.all([S.show(eqs[j - 1], 250), S.show(F[j].g, 250)]);
+            for (let i = 1; i <= n * k; i++) {
+              F[j].set(i, d * k);
+              await S.show(arcs[j][i - 1], Math.max(50, 600 / (n * k)));
+            }
+          },
+        };
+      }),
+      {
+        say: whole != null
+          ? (whole === 1
+            ? t('Le point n\'a pas bougé : {chain} = 1. Quand le numérateur est égal au dénominateur, la fraction vaut 1.', { chain: levels.map((k) => fr(n * k, d * k)).join(' = ') })
+            : t('Le point n\'a pas bougé : {chain} = {w}. Le numérateur vaut {w} fois le dénominateur.', { chain: levels.map((k) => fr(n * k, d * k)).join(' = '), w: whole }))
+          : t('Le point n\'a pas bougé : {chain}. Ce sont des écritures du même nombre : on a multiplié en haut et en bas par le même nombre.', { chain: levels.map((k) => fr(n * k, d * k)).join(' = ') }),
+        async run(S) {
+          if (last) await Promise.all([S.show(eqs[eqs.length - 1]), S.show(last)]);
+          await S.to(dot, { r: 11 }, 250);
+          await S.to(dot, { r: 7 }, 250);
+        },
+      },
+    ],
+  };
+});
+
 // ---------- equal fractions: cutting each part again ----------
 
 defineScene('frac-equiv', ({ n = 1, d = 2, k = 3 }) => {

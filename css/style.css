@@ -591,3 +591,8 @@ button.blk { cursor: pointer; }
 .node.spoiled { background: color-mix(in srgb, var(--unit) 45%, #d9d9e3); box-shadow: 0 6px 0 #a0a3b8; }
 .node.mastered.solid { background: linear-gradient(135deg, #ffd43b, #fab005 60%, #ffe066); box-shadow: 0 6px 0 #c48f00, 0 0 0 3px #fff3bf; }
 .badge-solid { position: absolute; bottom: -6px; right: -8px; font-size: .9rem; background: #fff; border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; box-shadow: 0 2px 0 var(--line); }
+
+/* ---------- a new version is ready (js/sw-register.js) ---------- */
+.update-banner { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; padding: 8px 8px 8px 14px; border-radius: 12px; font-weight: 700; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); max-width: 94vw; }
+.update-banner .btn { box-shadow: none; }
+.update-banner .update-close { background: none; border: 0; color: #fff; font-size: 1.3rem; line-height: 1; padding: 2px 6px; cursor: pointer; }

@@ -90,14 +90,17 @@ test('placement of one unit, and the BA placement plan', () => {
   const p = profile(10);
   const order = unitPath('fractions');
   const skim = new Skim(p, makeRng(2), { unit: 'fractions' });
+  // A boundary the 4 questions of a unit can find exactly in its 18 skills
+  // (9, 4, 7, 6 → between 5 and 6).
+  const B = 5;
   let item;
-  while ((item = skim.next())) skim.answer(item, { correct: order.findIndex((s) => s.id === item.skill) < 6, slow: false });
+  while ((item = skim.next())) skim.answer(item, { correct: order.findIndex((s) => s.id === item.skill) < B, slow: false });
   const { boundary, unit } = skim.finish();
   assert.equal(unit, 'fractions');
-  assert.equal(boundary, 6);
-  assert.ok(order.slice(0, 6).every((s) => p.skills[s.id].testedOut));
-  assert.ok(!p.skills[order[6].id]?.testedOut);
-  assert.equal(p.placement.units.fractions.boundary, 6);
+  assert.equal(boundary, B);
+  assert.ok(order.slice(0, B).every((s) => p.skills[s.id].testedOut));
+  assert.ok(!p.skills[order[B].id]?.testedOut);
+  assert.equal(p.placement.units.fractions.boundary, B);
   // A unit placed as known opens its dependents.
   applyUnitPlacement(p, 'relatifs', unitPath('relatifs').length);
   assert.ok(isUnlocked(p, 'fn-read'), 'fn-read waits only for rel-read');

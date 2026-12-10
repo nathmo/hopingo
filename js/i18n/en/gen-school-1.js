@@ -421,4 +421,9 @@ export default {
   'On simplifie par {g} : on divise le numérateur et le dénominateur par {g}.': 'Simplify by {g}: divide the numerator and the denominator by {g}.',
   '10{p} = 1 suivi de {n} zéro.': '10{p} = 1 followed by {n} zero.',
   '10{p} = 1 suivi de {n} zéros.': '10{p} = 1 followed by {n} zeros.',
+  // frac-line-big
+  "{n} pas de 1/{d} depuis 0 : {q} unité(s) et encore {r}/{d}.": "{n} steps of 1/{d} from 0: {q} unit(s) and {r}/{d} more.",
+  "{q} unité(s) = {a}/{den}, plus {r} graduation(s) : {n}/{den}.": "{q} unit(s) = {a}/{den}, plus {r} step(s): {n}/{den}.",
+  "{n} ÷ {d} = {w} : {f} tombe sur le nombre entier {w}.": "{n} ÷ {d} = {w}: {f} lands on the whole number {w}.",
+  "{n}/{d} = {m}/{den} (÷ {k} en haut et en bas) : {m} graduations.": "{n}/{d} = {m}/{den} (÷ {k} top and bottom): {m} steps.",
 };

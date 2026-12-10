@@ -131,4 +131,13 @@ export default {
   "On construit un carré sur chaque petit côté : 3² = 9 cases et 4² = 16 cases.": "Build a square on each short side: 3² = 9 cells and 4² = 16 cells.",
   "Et un carré sur l'hypoténuse. Il a 25 cases : son côté mesure 5.": "And a square on the hypotenuse. It has 25 cells: its side is 5.",
   "9 + 16 = 25 : les deux petits carrés remplissent exactement le grand. C'est le théorème de Pythagore : {f}.": "9 + 16 = 25: the two small squares fill the big one exactly. This is the Pythagorean theorem: {f}.",
+  // frac-numline-equiv: one point, the line cut finer.
+  "Sur la droite, un pas d'une graduation à la suivante vaut {u} = 1.": "On the line, one step from a mark to the next is {u} = 1.",
+  "Chaque unité est coupée en {d} parts égales : un petit pas vaut {u}.": "Each unit is cut into {d} equal parts: one small step is {u}.",
+  "On avance de {n} pas depuis 0 : le point est à {f}.": "Move {n} steps from 0: the point is at {f}.",
+  "On coupe chaque unité en {k} : un petit pas vaut {u}. Le point ne bouge pas, mais on compte {N} pas : {g}.": "Cut each unit into {k}: one small step is {u}. The point does not move, but now we count {N} steps: {g}.",
+  "On coupe chaque {u} en {k} : une unité a maintenant {D} parts. Le point ne bouge pas, mais on compte {N} pas : {g}.": "Cut each {u} into {k}: a unit now has {D} parts. The point does not move, but now we count {N} steps: {g}.",
+  "Le point n'a pas bougé : {chain} = 1. Quand le numérateur est égal au dénominateur, la fraction vaut 1.": "The point has not moved: {chain} = 1. When the numerator equals the denominator, the fraction is 1.",
+  "Le point n'a pas bougé : {chain} = {w}. Le numérateur vaut {w} fois le dénominateur.": "The point has not moved: {chain} = {w}. The numerator is {w} times the denominator.",
+  "Le point n'a pas bougé : {chain}. Ce sont des écritures du même nombre : on a multiplié en haut et en bas par le même nombre.": "The point has not moved: {chain}. These are ways of writing the same number: top and bottom were multiplied by the same number.",
 };

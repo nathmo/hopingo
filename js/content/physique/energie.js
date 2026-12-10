@@ -49,9 +49,13 @@ const KEYS = ['1', '2', '3', '×', 'frac', 'back', '4', '5', '6', '+', '-', '^',
 // A numeric answer, checked the physicist's way (js/physics/checker.js).
 // traps: [[value in the answer unit, rule id]].
 function answer(skill, level, prompt, value, unit, { traps = [], solution = [], key, sec } = {}) {
+  let expected = typed(value, sigOf(value) <= 4 ? 4 : 3);
+  // 100 080 rounded to 3 figures is 100 000, which reads as 1 figure (below
+  // minSig): the expected answer is then the exact value.
+  if (!expected.includes('×') && sigOf(Number(expected.replace(',', '.'))) < 2) expected = String(fix(value)).replace('.', ',');
   const item = {
     skill, level, type: 'answer', prompt,
-    expected: typed(value, sigOf(value) <= 4 ? 4 : 3), checker: 'phys', value: fix(value), minSig: 2, physTraps: [],
+    expected, checker: 'phys', value: fix(value), minSig: 2, physTraps: [],
     form: 'any', traps: [], keys: KEYS, suffix: unitText(unit), figure: null, baits: [],
     solution, expectedSec: sec ?? (level <= 2 ? 45 : level <= 4 ? 70 : 100),
     key: `${skill}:${key}`,

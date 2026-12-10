@@ -212,6 +212,17 @@ const FRACTIONS = [
     },
   },
   {
+    id: 'frac-line-big', unit: 'fractions', year: 7, prereqs: ['frac-line'], icon: '5/2',
+    title: 'Plus grand que 1 sur la droite',
+    desc: 'Placer 5/2, 7/3… sur la droite, et voir que 5/2 = 10/4.',
+    intro: {
+      anim: { id: 'frac-numline-equiv', n: 5, d: 2, ks: [2, 3] },
+      rule: 'Une fraction peut dépasser 1 : <b>5/2</b>, ce sont 5 demis, donc 2 unités et encore un demi.<br>Si on coupe la droite plus finement, le point ne bouge pas : <b>5/2 = 10/4 = 15/6</b>. De même, 2/2 = 3/3 = 1.',
+      figure: { kind: 'line', max: 3, den: 2, mark: [5, 2] },
+      example: [{ math: '5/2', note: '= 2 + 1/2 = 10/4' }],
+    },
+  },
+  {
     id: 'frac-decimal', unit: 'fractions', year: 7, prereqs: ['frac-read'], icon: '0,5',
     title: 'Fractions et décimaux',
     desc: 'Les fractions repères : 1/2 = 0,5 ; 1/4 = 0,25 ; 3/4 = 0,75…',

@@ -21,6 +21,8 @@ There are no dependencies and no build step.
 
 **Test mode.** A profile named `nathmo` with the bee avatar (🐝) can open every skill on the map, to try any part of the tree. Everything else works as usual: answers are judged, mastery and traps are recorded, and the map still shows in grey (🔓) the skills the normal path would not have unlocked yet. See `isTester` and `canOpen` in `js/engine/learner.js`.
 
+**Offline copy.** `sw.js` (a service worker, registered by `js/sw-register.js`) keeps every file of the app in the browser's Cache Storage, so the app opens at once, and offline. At most every 5 minutes, on opening the page, it asks the server for each file with its ETag: an unchanged file costs a « 304 Not Modified », nothing is downloaded. When something changed, the new files go into a new cache and the app switches to it only once all of them are in (no page mixes two versions); a banner offers to reload. The list of files is read from the app itself (`index.html`, then every `import`), so there is nothing to keep up to date by hand. It is off on `localhost` (add `?sw` to try it there); `?nosw` removes it from a device.
+
 ## Deploy on GitHub Pages
 
 Push the folder to a repository, then go to **Settings → Pages → Deploy from a branch** and pick `main` / root. `.nojekyll` makes Pages serve the files as they are.
