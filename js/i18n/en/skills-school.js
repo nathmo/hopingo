@@ -444,4 +444,10 @@ export default {
   "Placer 5/2, 7/3… sur la droite, et voir que 5/2 = 10/4.": "Place 5/2, 7/3… on the line, and see that 5/2 = 10/4.",
   "Une fraction peut dépasser 1 : <b>5/2</b>, ce sont 5 demis, donc 2 unités et encore un demi.<br>Si on coupe la droite plus finement, le point ne bouge pas : <b>5/2 = 10/4 = 15/6</b>. De même, 2/2 = 3/3 = 1.": "A fraction can be more than 1: <b>5/2</b> is 5 halves, so 2 units and one more half.<br>If the line is cut finer, the point does not move: <b>5/2 = 10/4 = 15/6</b>. Likewise, 2/2 = 3/3 = 1.",
   "= 2 + 1/2 = 10/4": "= 2 + 1/2 = 10/4",
+  // frac-whole
+  "Un nombre entier en fraction": "A whole number as a fraction",
+  "1 = 6/6 et 2 = 12/6 : écrire un entier avec le dénominateur qu'on veut.": "1 = 6/6 and 2 = 12/6: write a whole number with any denominator.",
+  "Une unité coupée en 6 contient <b>6 sixièmes</b> : 1 = 6/6 (et 1 = 1/1 = 2/2 = 3/3…).<br>Deux unités, c'est 2 fois plus de sixièmes : 2 × 6 = 12, donc <b>2 = 12/6</b>.<br>Pour écrire un entier sur 6, on multiplie l'entier par 6.": "A unit cut into 6 holds <b>6 sixths</b>: 1 = 6/6 (and 1 = 1/1 = 2/2 = 3/3…).<br>Two units hold twice as many sixths: 2 × 6 = 12, so <b>2 = 12/6</b>.<br>To write a whole number over 6, multiply it by 6.",
+  "= 12/6 (2 × 6 = 12)": "= 12/6 (2 × 6 = 12)",
+  "= 6/6 = 1/1": "= 6/6 = 1/1",
 };

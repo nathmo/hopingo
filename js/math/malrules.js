@@ -285,6 +285,12 @@ const SCHOOL_RULES = [
     explain: () => t('Pour garder la même fraction, on MULTIPLIE le numérateur et le dénominateur par le même nombre. Ajouter le même nombre change la fraction.'),
   },
   {
+    id: 'whole_as_numerator', family: 'meaning', tag: 'E', skill: 'frac-whole', repair: 'frac-whole',
+    name: t('Garder l\'entier en haut'),
+    example: ['2 = 2/6', '2 = 12/6'],
+    explain: () => t('2/6, c\'est 2 sixièmes : moins que 1. Une unité, c\'est 6/6 ; deux unités, c\'est 2 × 6 = 12 sixièmes, donc 12/6.'),
+  },
+  {
     id: 'equiv_denominator_only', family: 'rule', tag: 'E', skill: 'frac-equiv', repair: 'frac-equiv',
     name: t('Changer seulement le dénominateur'),
     example: ['2/3 = 2/15', '2/3 = 10/15'],

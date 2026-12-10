@@ -223,6 +223,17 @@ const FRACTIONS = [
     },
   },
   {
+    id: 'frac-whole', unit: 'fractions', year: 7, prereqs: ['frac-line-big'], icon: '2=?/6',
+    title: 'Un nombre entier en fraction',
+    desc: '1 = 6/6 et 2 = 12/6 : écrire un entier avec le dénominateur qu\'on veut.',
+    intro: {
+      anim: { id: 'frac-numline-equiv', n: 2, d: 1, ks: [3, 6] },
+      rule: 'Une unité coupée en 6 contient <b>6 sixièmes</b> : 1 = 6/6 (et 1 = 1/1 = 2/2 = 3/3…).<br>Deux unités, c\'est 2 fois plus de sixièmes : 2 × 6 = 12, donc <b>2 = 12/6</b>.<br>Pour écrire un entier sur 6, on multiplie l\'entier par 6.',
+      figure: { kind: 'line', max: 3, den: 6, mark: [12, 6] },
+      example: [{ math: '2', note: '= 12/6 (2 × 6 = 12)' }, { math: '1', note: '= 6/6 = 1/1' }],
+    },
+  },
+  {
     id: 'frac-decimal', unit: 'fractions', year: 7, prereqs: ['frac-read'], icon: '0,5',
     title: 'Fractions et décimaux',
     desc: 'Les fractions repères : 1/2 = 0,5 ; 1/4 = 0,25 ; 3/4 = 0,75…',

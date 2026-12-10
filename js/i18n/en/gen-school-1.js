@@ -426,4 +426,11 @@ export default {
   "{q} unité(s) = {a}/{den}, plus {r} graduation(s) : {n}/{den}.": "{q} unit(s) = {a}/{den}, plus {r} step(s): {n}/{den}.",
   "{n} ÷ {d} = {w} : {f} tombe sur le nombre entier {w}.": "{n} ÷ {d} = {w}: {f} lands on the whole number {w}.",
   "{n}/{d} = {m}/{den} (÷ {k} en haut et en bas) : {m} graduations.": "{n}/{d} = {m}/{den} (÷ {k} top and bottom): {m} steps.",
+  // frac-whole
+  "Une unité coupée en {d} : {d} parts sur {d}.": "A unit cut into {d}: {d} parts out of {d}.",
+  "1 = {d}/{d}, donc {k} = {k} × {d}/{d} = {kd}/{d}.": "1 = {d}/{d}, so {k} = {k} × {d}/{d} = {kd}/{d}.",
+  "{d} parts sur {d} : toute l'unité, donc 1.": "{d} parts out of {d}: the whole unit, so 1.",
+  "{n} ÷ {d} = {k} : {n} parts de 1/{d} font {k} unités.": "{n} ÷ {d} = {k}: {n} parts of 1/{d} make {k} units.",
+  "{k} × {d} = {n} : le dénominateur est {d}.": "{k} × {d} = {n}: the denominator is {d}.",
+  "Quelle fraction est égale à {k} ?": "Which fraction equals {k}?",
 };

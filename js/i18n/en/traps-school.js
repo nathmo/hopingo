@@ -490,4 +490,7 @@ export default {
   "Tout le numérateur −b ± √Δ est divisé par 2a : la barre de fraction est sous les deux termes.": "The whole numerator −b ± √Δ is divided by 2a: the fraction bar is under both terms.",
   "Oublier de prendre la moitié": "Forgetting to take half",
   "(x + h)² = x² + 2hx + h² : le coefficient de x est 2h. Pour x² + 6x, h est la <b>moitié</b> de 6, donc 3.": "(x + h)² = x² + 2hx + h²: the coefficient of x is 2h. For x² + 6x, h is <b>half</b> of 6, so 3.",
+  // whole_as_numerator
+  "Garder l'entier en haut": "Keeping the whole number on top",
+  "2/6, c'est 2 sixièmes : moins que 1. Une unité, c'est 6/6 ; deux unités, c'est 2 × 6 = 12 sixièmes, donc 12/6.": "2/6 is 2 sixths: less than 1. One unit is 6/6; two units are 2 × 6 = 12 sixths, so 12/6.",
 };

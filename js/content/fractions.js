@@ -213,6 +213,78 @@ GEN['frac-line-big'] = (level, rng) => {
   return place(max, den, n, d, t('{n}/{d} = {m}/{den} (÷ {k} en haut et en bas) : {m} graduations.', { n, d, m, den, k }), { id: 'frac-numline-equiv', n: m, d: den, ks: [k] }, ':coarse');
 };
 
+// A whole number as a fraction: 1 = 6/6, 2 = 12/6, and back (18/6 = 3).
+GEN['frac-whole'] = (level, rng) => {
+  // The film: k/1 = kd/d on the line, when the line stays readable.
+  const film = (k, d) => (d > 1 && (k + 1) * d <= 30 ? { id: 'frac-numline-equiv', n: k, d: 1, ks: [d] } : null);
+  const blankNum = (k, d, opts = {}) => ({
+    ...answerItem('frac-whole', level, t('Complète : {l} = {r}', { l: k, r: Fh(BLANK, d) }), k * d, {
+      keys: 'int',
+      traps: [{ value: [k, 1], rule: 'whole_as_numerator' }, ...(k > 1 ? [{ value: [k + d - 1, 1], rule: 'equiv_additive' }] : [])],
+      solution: [{ math: `${k * d}/${d}`, note: k === 1 ? t('Une unité coupée en {d} : {d} parts sur {d}.', { d }) : t('1 = {d}/{d}, donc {k} = {k} × {d}/{d} = {kd}/{d}.', { d, k, kd: k * d }) }],
+      key: `num:${k}:${d}`, ...opts,
+    }),
+    anim: film(k, d),
+  });
+  if (level === 1) return blankNum(1, rng.int(2, 10), { figure: null });
+  if (level === 2) {
+    if (rng.int(0, 1) === 0) {
+      // n/n = 1
+      const d = rng.int(2, 12);
+      return {
+        ...answerItem('frac-whole', level, t('Complète : {l} = {r}', { l: Fh(d, d), r: BLANK }), 1, {
+          keys: 'int', traps: [{ value: [d, 1], rule: null }],
+          solution: [{ math: `${d}/${d}`, note: t('{d} parts sur {d} : toute l\'unité, donc 1.', { d }) }],
+          key: `one:${d}`,
+        }),
+        anim: film(1, d),
+      };
+    }
+    // k = k/1
+    const k = rng.int(2, 9);
+    return blankNum(k, 1);
+  }
+  if (level === 3) return blankNum(rng.int(2, 5), rng.int(2, 8));
+  if (level === 4) {
+    const k = rng.int(2, 6);
+    const d = rng.int(2, 8);
+    if (rng.int(0, 1) === 0) {
+      return {
+        ...answerItem('frac-whole', level, t('Complète : {l} = {r}', { l: Fh(k * d, d), r: BLANK }), k, {
+          keys: 'int',
+          solution: [{ math: `${k * d}/${d}`, note: t('{n} ÷ {d} = {k} : {n} parts de 1/{d} font {k} unités.', { n: k * d, d, k }) }],
+          key: `val:${k * d}/${d}`,
+        }),
+        anim: film(k, d),
+      };
+    }
+    return {
+      ...answerItem('frac-whole', level, t('Complète : {l} = {r}', { l: k, r: Fh(k * d, BLANK) }), d, {
+        keys: 'int',
+        solution: [{ math: `${k * d}/${d}`, note: t('{k} × {d} = {n} : le dénominateur est {d}.', { k, d, n: k * d }) }],
+        key: `den:${k}:${k * d}`,
+      }),
+      anim: film(k, d),
+    };
+  }
+  // level 5: which fraction is the whole number?
+  const k = rng.int(2, 5);
+  const d = rng.pick([3, 4, 5, 6, 8].filter((x) => x !== k));
+  const opts = [
+    { html: Fh(k * d, d), correct: true },
+    { html: Fh(k, d), correct: false, rule: 'whole_as_numerator' },
+    { html: Fh(d, k * d), correct: false },
+    { html: Fh(k + d - 1, d), correct: false, rule: 'equiv_additive' },
+  ];
+  return {
+    ...mcqItem('frac-whole', level, t('Quelle fraction est égale à {k} ?', { k }), opts, rng, {
+      solution: [{ math: `${k * d}/${d}`, note: t('1 = {d}/{d}, donc {k} = {k} × {d}/{d} = {kd}/{d}.', { d, k, kd: k * d }) }],
+      key: `mcq:${k}:${d}`,
+    }),
+    anim: film(k, d),
+  };
+};
+
 GEN['frac-decimal'] = (level, rng) => {
   const basic = DECIMALS.slice(0, 6);
   if (level === 1 || level === 5) {

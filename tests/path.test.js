@@ -90,7 +90,7 @@ test('placement of one unit, and the BA placement plan', () => {
   const p = profile(10);
   const order = unitPath('fractions');
   const skim = new Skim(p, makeRng(2), { unit: 'fractions' });
-  // A boundary the 4 questions of a unit can find exactly in its 18 skills
+  // A boundary the 4 questions of a unit can find exactly in its 19 skills
   // (9, 4, 7, 6 → between 5 and 6).
   const B = 5;
   let item;
