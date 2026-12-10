@@ -11,8 +11,8 @@ const show = (x) => String(x).replace('-', '−');
 const fix = (x) => Math.round(x * 1e9) / 1e9;
 const canon = (e) => polyText(toPoly(parseAlg(e)), ['x']);
 // Both keypads have the fraction, the power, √ and both brackets.
-const KEYS_SOL = ['7', '8', '9', 'x', '=', ';', '4', '5', '6', '+', '-', '^', '1', '2', '3', 'frac', '√', '(', 'left', '0', 'right', 'back', ',', ')'];
-const KEYS_ALG = ['7', '8', '9', 'x', '(', ')', '4', '5', '6', '+', '-', '^', '1', '2', '3', '×', 'frac', '=', 'left', '0', 'right', 'back', ',', '√'];
+const KEYS_SOL = ['1', '2', '3', 'x', '=', ';', '4', '5', '6', '+', '-', '^', '7', '8', '9', 'frac', '√', '(', 'left', '0', 'right', 'back', ',', ')'];
+const KEYS_ALG = ['1', '2', '3', 'x', '(', ')', '4', '5', '6', '+', '-', '^', '7', '8', '9', '×', 'frac', '=', 'left', '0', 'right', 'back', ',', '√'];
 
 // A prompt is a French text with {placeholders} and its values: shown in the
 // language of the page, the item key stays French.
@@ -270,7 +270,7 @@ GEN['param-linear'] = (level, rng) => {
     skill: 'param-linear', level, type: 'answer',
     prompt: t('Résous pour x, en supposant {c} : {e}. Écris x = …', { c: cond, e: algHtml(eq) }),
     expected: `x=${ans}`, form: 'any', exact: null, tree: null, traps: [], suffix: '', figure: null,
-    keys: ['7', '8', '9', 'x', '(', ')', '4', '5', '6', '+', '-', '=', '1', '2', '3', 'a', 'b', 'c', 'frac', '0', 'd', 'back', 'left', 'right'],
+    keys: ['1', '2', '3', 'x', '(', ')', '4', '5', '6', '+', '-', '=', '7', '8', '9', 'a', 'b', 'c', 'frac', '0', 'd', 'back', 'left', 'right'],
     baits: ['iso_var_both_sides', 'eq_move_no_sign'],
     solution: [{ html: algHtml(`x=${ans}`), note: t('Même méthode qu\'avec des nombres. La condition {c} évite de diviser par 0.', { c: cond }) }],
     expectedSec: 60, key: `pl:${eq}`, start: { math: eq },
@@ -292,7 +292,7 @@ GEN['param-quadratic'] = (level, rng) => {
     skill: 'param-quadratic', level, type: 'answer',
     prompt: t('Résous pour x : {e}. Sépare les solutions par « ; ».', { e: algHtml(eq) }),
     expected: sols.map((s) => `x=${s}`).join(';'), form: 'any', exact: null, tree: null, traps: [], suffix: '', figure: null,
-    keys: ['7', '8', '9', 'x', '(', ')', '4', '5', '6', '+', '-', ';', '1', '2', '3', 'a', 'b', '√', 'frac', '0', '=', 'back', 'left', 'right'],
+    keys: ['1', '2', '3', 'x', '(', ')', '4', '5', '6', '+', '-', ';', '7', '8', '9', 'a', 'b', '√', 'frac', '0', '=', 'back', 'left', 'right'],
     baits: [], solution: [{ html: sols.map((s) => algHtml(`x=${s}`)).join(t(' ou ')), note: t('On reconnaît une identité, un facteur commun, ou on factorise ; les paramètres se manipulent comme des nombres.') }],
     expectedSec: 90, key: `pq:${eq}`, start: { math: eq },
     checker: 'paramset', solutions: sols, params, expectedHtml: sols.map((s) => algHtml(`x=${s}`)).join(t(' ou ')),
@@ -323,7 +323,7 @@ GEN['param-final'] = (level, rng) => {
       skill: 'param-final', level, type: 'answer',
       prompt: t('Ramène {e} à la forme … = 0, en regroupant selon les puissances de x.', { e: algHtml('ax^2+b/(3c)=36x^2+24x+4') }),
       expected: '(a-36)x^2-24x+b/(3c)-4=0', form: 'any', exact: null, tree: null, traps: [], suffix: '', figure: null,
-      keys: ['7', '8', '9', 'x', '(', ')', '4', '5', '6', '+', '-', '^', '1', '2', '3', 'a', 'b', 'c', 'frac', '0', '=', 'back', 'left', 'right'],
+      keys: ['1', '2', '3', 'x', '(', ')', '4', '5', '6', '+', '-', '^', '7', '8', '9', 'a', 'b', 'c', 'frac', '0', '=', 'back', 'left', 'right'],
       baits: [], solution: [{ html: algHtml('(a-36)x^2-24x+b/(3c)-4=0'), note: t('On soustrait 36x² + 24x + 4 des deux côtés, puis on met x² en évidence : (a − 36)x².') }],
       expectedSec: 120, key: 'pf:zero', start: { math: 'ax^2+b/(3c)=36x^2+24x+4' }, params: [['a', 1, 30], ['b', 1, 20], ['c', 1, 5]], checker: 'eqzero', target: '(a-36)x^2-24x+b/(3c)-4', expectedHtml: algHtml('(a-36)x^2-24x+b/(3c)-4=0'),
     };
@@ -334,7 +334,7 @@ GEN['param-final'] = (level, rng) => {
     skill: 'param-final', level, type: 'answer',
     prompt: t('Le problème final : résous {e} pour x (on suppose a ≠ 36, c ≠ 0 et Δ > 0). Sépare les deux solutions par « ; ».', { e: algHtml(E) }),
     expected: sols.map((s) => `x=${s}`).join(';'), form: 'any', exact: null, tree: null, traps: [], suffix: '', figure: null,
-    keys: ['7', '8', '9', 'x', '(', ')', '4', '5', '6', '+', '-', '^', '1', '2', '3', 'a', 'b', 'c', 'frac', '0', '√', '=', ';', 'back', 'left', 'right'],
+    keys: ['1', '2', '3', 'x', '(', ')', '4', '5', '6', '+', '-', '^', '7', '8', '9', 'a', 'b', 'c', 'frac', '0', '√', '=', ';', 'back', 'left', 'right'],
     baits: [], solution: [
       { html: algHtml('(a-36)x^2-24x+b/(3c)-4=0'), note: t('Après simplification et développement.') },
       { html: algHtml(`Δ=${D}`.replace('Δ', 'D')), note: t('Δ = b² − 4ac avec A = a − 36, B = −24, C = b/(3c) − 4.') },

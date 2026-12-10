@@ -27,8 +27,8 @@ const aligned = (keys) => {
   const pos = (k) => { const i = keys.indexOf(k); return i < 0 ? null : [Math.floor(i / 6), i % 6]; };
   const p = Object.fromEntries('123456789'.split('').map((d) => [d, pos(d)]));
   if (Object.values(p).some((x) => !x)) return true;
-  const [r, c] = p['7'];
-  return ['789', '456', '123'].every((row, k) => row.split('').every((d, i) => p[d][0] === r + k && p[d][1] === c + i));
+  const [r, c] = p['1'];
+  return ['123', '456', '789'].every((row, k) => row.split('').every((d, i) => p[d][0] === r + k && p[d][1] === c + i));
 };
 
 function checkItem(it, skill, where) {

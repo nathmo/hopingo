@@ -162,7 +162,7 @@ export function mountConvtable(item, ctx, body, { wrongOutcome }) {
 
   // ---------- keypad ----------
 
-  const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', COMMA_KEY, '0', 'back', 'left', 'answer', 'right'];
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', COMMA_KEY, '0', 'back', 'left', 'answer', 'right'];
   const LABEL = { back: '⌫', left: '←', right: '→', answer: t('Réponse ↓') };
   const pad = h('div.keypad.ct-keypad');
   for (const k of keys) {

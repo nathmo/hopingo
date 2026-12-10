@@ -44,7 +44,7 @@ const pg = (rng, lo, hi, step) => fix(lo + step * rng.int(0, Math.round((hi - lo
 
 // Every line the student may write above the answer: numbers, × ÷ + −,
 // powers of ten, roots, brackets.
-const KEYS = ['7', '8', '9', '×', 'frac', 'back', '4', '5', '6', '+', '-', '^', '1', '2', '3', '(', ')', '√', '0', ',', 'left', 'right'];
+const KEYS = ['1', '2', '3', '×', 'frac', 'back', '4', '5', '6', '+', '-', '^', '7', '8', '9', '(', ')', '√', '0', ',', 'left', 'right'];
 
 // A numeric answer, checked the physicist's way (js/physics/checker.js).
 // traps: [[value in the answer unit, rule id]].

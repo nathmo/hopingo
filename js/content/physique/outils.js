@@ -20,12 +20,12 @@ export const GEN = {};
 // ---------- keypads ----------
 
 // A 6-wide keypad (custom keypads are drawn 6 wide): the digit block
-// 7 8 9 / 4 5 6 / 1 2 3, three extra keys on each of its rows, then 0 and
+// 1 2 3 / 4 5 6 / 7 8 9, three extra keys on each of its rows, then 0 and
 // the moves; the remaining keys after.
 export function pad(extra) {
   const e = [...extra];
   while (e.length < 9) e.push('');
-  const keys = ['7', '8', '9', ...e.slice(0, 3), '4', '5', '6', ...e.slice(3, 6), '1', '2', '3', ...e.slice(6, 9), 'left', '0', 'right', 'back', ...e.slice(9)];
+  const keys = ['1', '2', '3', ...e.slice(0, 3), '4', '5', '6', ...e.slice(3, 6), '7', '8', '9', ...e.slice(6, 9), 'left', '0', 'right', 'back', ...e.slice(9)];
   while (keys[keys.length - 1] === '') keys.pop();
   return keys;
 }

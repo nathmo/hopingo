@@ -296,7 +296,7 @@ GEN['iso-formula'] = (level, rng) => {
     skill: 'iso-formula', level, type: 'answer',
     prompt: t('Isole <i class="m-var">{v}</i> dans {f}. Écris {v} = …', { v, f: algHtml(formula) }),
     expected: `${v}=${ans}`, form: 'any', exact: null, tree: null, traps: [], suffix: '', figure: null,
-    keys: ['7', '8', '9', '(', ')', '^', '4', '5', '6', '+', '-', '√', '1', '2', '3', '×', 'frac', '=', 'left', '0', 'right', 'back', ...letters],
+    keys: ['1', '2', '3', '(', ')', '^', '4', '5', '6', '+', '-', '√', '7', '8', '9', '×', 'frac', '=', 'left', '0', 'right', 'back', ...letters],
     baits: [...new Set(traps.map(([, r]) => r))],
     solution: [{ html: algHtml(`${v}=${ans}`), note: t('On défait les opérations autour de la lettre, dans l\'ordre inverse, en faisant la même chose des deux côtés.') }],
     expectedSec: 60, key: `iso:${formula}:${v}`, start: { math: formula },

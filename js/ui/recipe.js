@@ -35,15 +35,15 @@ registerSymbols(Object.keys(QUANTITIES));
 
 const STEP_NAMES = ['Trier', 'Chemin', 'Algèbre', 'Unités', 'Approx.', 'Verdict', 'Fourchette'];
 const ROLE_NAMES = { connue: 'connue', inconnue: 'inconnue', pont: 'pont' };
-const DIGITS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'];
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
-// A keypad 6 keys wide that keeps the digit block 7 8 9 / 4 5 6 / 1 2 3
+// A keypad 6 keys wide that keeps the digit block 1 2 3 / 4 5 6 / 7 8 9
 // (tests/input.test.js): each row of digits, then 3 other keys. The row
 // under 1 2 3 holds `under` (« , 0 − »), the rest follows.
 function pad6(others, under = ['', '0', '']) {
   const o = [...others];
   const take = () => (o.length ? o.shift() : '');
-  return ['7', '8', '9', take(), take(), take(), '4', '5', '6', take(), take(), take(), '1', '2', '3', take(), take(), take(), ...under, take(), take(), take(), ...o];
+  return ['1', '2', '3', take(), take(), take(), '4', '5', '6', take(), take(), take(), '7', '8', '9', take(), take(), take(), ...under, take(), take(), take(), ...o];
 }
 const NAV = ['back', 'left', 'right'];
 
