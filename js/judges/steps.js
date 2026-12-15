@@ -21,6 +21,7 @@ import { tryParseAlg, evalAt, varsIn, printAlg } from '../math/algebra.js';
 import { judgeEquationLine, solutionSet } from '../math/equations.js';
 import { judgeLine as judgeValueLine } from '../math/judge.js';
 import { tryParse as tryParseNum } from '../math/expr.js';
+import { physProblem, judgePhysLine, newPhysState, nextStep, missingSteps, modeOf, STEPS, STEP_NAME, STEP_ASK } from '../physics/written.js';
 
 const close = (a, b) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
 // « x = 3 ; x = 4 » is « x = 3 ou x = 4 » in a line of solutions.
@@ -30,6 +31,9 @@ const lettersOf = (text) => [...new Set((String(text).match(/[a-zA-Z]/g) || []))
 
 // What the steps of an item are judged with, or null (brouillon).
 export function stepSpecOf(item) {
+  // A physics question with its data (js/physics/written.js): a written
+  // solution in six steps.
+  if (item.type === 'answer' && item.phys) return { kind: 'phys', item, pb: physProblem(item), state: newPhysState(), mode: modeOf(item), start: null };
   const start = item.start?.math ?? null;
   if (item.type !== 'answer' || start == null) return null;
   const kind = item.start.kind || ({
@@ -50,7 +54,7 @@ export function stepSpecOf(item) {
 }
 
 // The sign written before a line.
-export const stepSign = (spec) => (!spec ? '' : spec.kind === 'expr' || spec.kind === 'value' ? '=' : '⇔');
+export const stepSign = (spec) => (!spec || spec.kind === 'phys' ? '' : spec.kind === 'expr' || spec.kind === 'value' ? '=' : '⇔');
 
 // ---------- naming the mistake of a wrong line (school traps) ----------
 
@@ -224,6 +228,7 @@ function judgeFormula(spec, prev, input) {
 export function judgeStep(spec, prev, input) {
   if (!spec) return { kind: 'draft' };
   const text = String(input);
+  if (spec.kind === 'phys') return judgePhysStep(spec, text);
   if (spec.kind === 'system') return judgeSystem(spec, prev, text);
   if (spec.kind === 'formula') return judgeFormula(spec, prev, text);
   if (spec.kind === 'value') {
@@ -253,6 +258,30 @@ export function judgeStep(spec, prev, input) {
   return { kind: 'wrong', rule, diag: rule === v.rule ? v.diag : null, message };
 }
 
+// A line of a written physics solution. Guided items take the steps in
+// order: a line of a later step waits (« d'abord … »).
+function judgePhysStep(spec, text) {
+  const { pb, state, mode } = spec;
+  if (String(text).replace(/\s/g, '') === String(state.lastText ?? '').replace(/\s/g, '')) return { kind: 'same', message: t('C\'est la même ligne.') };
+  // In guided mode the step is checked on a copy first: a line of a later
+  // step must not change what was done.
+  const trial = { ...state, done: new Set(state.done) };
+  const v = judgePhysLine(pb, trial, text);
+  const next = nextStep(state);
+  const first = v.also || v.step;
+  if (mode === 'guide' && first && first !== 'donnees' && next && STEPS.indexOf(first) > STEPS.indexOf(next)) {
+    return { kind: 'parse', message: t('D\'abord l\'étape « {n} » : {ask}', { n: t(STEP_NAME[next]), ask: t(STEP_ASK[next]) }) };
+  }
+  if (v.kind === 'ok') {
+    Object.assign(state, trial);
+    if (!v.partial) state.done.add(v.step);
+    if (v.also) state.done.add(v.also);
+    state.lastText = text;
+  }
+  const message = [v.note, v.message].filter(Boolean).join(' ');
+  return { ...v, message, note: undefined, stepName: v.step ? [v.also, v.step].filter(Boolean).map((x) => t(STEP_NAME[x])).join(' + ') : '' };
+}
+
 // The steps of one answer: the lines kept so far, judged one by one.
 export class StepChain {
   constructor(item) {
@@ -264,6 +293,15 @@ export class StepChain {
   }
 
   get checked() { return !!this.spec; }
+  get phys() { return this.spec?.kind === 'phys' ? this.spec : null; }
+  // The steps of a guided or named physics item still missing, or [].
+  missing() { return this.phys && this.phys.mode !== 'free' ? missingSteps(this.phys.state) : []; }
+  // The answer written in the lines: the last line, or the number of a
+  // result line « m = 35 kg ».
+  answerText() {
+    if (this.phys) return this.phys.state.answer ?? '';
+    return this.lines[this.lines.length - 1]?.text ?? '';
+  }
   get start() { return this.spec?.start ?? null; }
   // The line the next one is compared with.
   get prev() { return this.lines.length ? this.lines[this.lines.length - 1].text : this.start; }
@@ -279,7 +317,7 @@ export class StepChain {
       if (v.rule) this.rules.push(v.rule);
       return v;
     }
-    if (v.kind === 'ok' || v.kind === 'draft') this.lines.push({ text, how: v.kind });
+    if (v.kind === 'ok' || v.kind === 'draft') this.lines.push({ text, how: v.kind, step: v.stepName || null });
     return v;
   }
 }

@@ -596,3 +596,22 @@ button.blk { cursor: pointer; }
 .update-banner { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; padding: 8px 8px 8px 14px; border-radius: 12px; font-weight: 700; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); max-width: 94vw; }
 .update-banner .btn { box-shadow: none; }
 .update-banner .update-close { background: none; border: 0; color: #fff; font-size: 1.3rem; line-height: 1; padding: 2px 6px; cursor: pointer; }
+
+/* The topic worked on: a chip next to the name (js/ui/screens/common.js). */
+.who-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.topic-chip-wrap { position: relative; }
+.topic-chip { --unit: var(--muted); display: inline-flex; align-items: center; gap: 4px; border: 2px solid var(--unit); color: var(--unit); background: #fff; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: .8rem; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.topic-chip-caret { font-size: .7rem; }
+.topic-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; background: #fff; border: 2px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 230px; }
+.topic-menu[hidden] { display: none; }
+.topic-menu-item { --unit: var(--muted); text-align: left; border: none; background: none; padding: 6px 10px; border-radius: 10px; font-weight: 700; cursor: pointer; border-left: 4px solid var(--unit); }
+.topic-menu-item:hover, .topic-menu-item.active { background: #f1edff; }
+.progress-topic { --unit: var(--muted); font-weight: 800; color: var(--unit); margin: -6px 0 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tiles button.tile { cursor: pointer; font: inherit; }
+.badge-meter { width: 100%; margin-top: 4px; }
+.badge-meter .meter { height: 6px; }
+.skill-badges { margin-left: 6px; font-size: .85rem; }
+@media (max-width: 480px) { .who-row .who span:not(.avatar) { display: none; } }
+.badge-card { position: relative; }
+.badge-card.fresh { animation: pop .5s ease; box-shadow: 0 0 0 3px var(--gold); }
+.badge-new { position: absolute; top: -9px; right: -6px; background: var(--gold); color: #fff; font-size: .68rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; }

@@ -78,8 +78,11 @@ TAB_LABEL.geo = 'xyz ‖‖';
 TAB_LABEL.pts = 'A B u';
 TAB_LABEL.fact = 'n!'; // step U4
 TAB_LABEL.stat = 'C Φ'; // step U7
+// Physics written solutions (js/ui/phys-keys.js).
+Object.assign(TAB_LABEL, { physnum: '123', physunits: '[kg]', az: 'abc', AZ: 'ABC', grec: 'αβΔ' });
 
 const LABEL = {
+  '[]': '[ ]', ' ': '␣',
   'int(': '∫( , x)', 'bracket(': '[F]ₐᵇ', 'lim(': 'lim( , x, a)', 'o(': 'o( )',
   back: '⌫', left: '◀', right: '▶', ok: '✓', '-': '−', '√': '√', "'": '′', 'd(': 'd/dx', '√(': '√( )', 'sum(': 'Σ( , k, , )',
   '^': '<span class="key-pow">▢<sup>n</sup></span>',
@@ -139,7 +142,7 @@ export function layoutChars(chars) {
     const items = [];
     while (p < n) {
       const c = chars[p];
-      if (c === ')' && stop.paren) break;
+      if (stop.paren && c === (stop.close || ')')) break;
       if (c === '|' && stop.abs && items.length) break;
       const f = fracChain(stop);
       if (f) { items.push(f); continue; }
@@ -185,6 +188,14 @@ export function layoutChars(chars) {
       return { k: 'num', s, start: s, end: p };
     }
     if (c === '(' || isOpenChunk(c)) return group(null);
+    // [kg], [m/s^2]: units in brackets (physics lines) group like a bracket,
+    // so that a fraction bar takes them whole. Not intervals or matrices
+    // (« ; » or « , » inside).
+    if (c === '[') {
+      let e = p + 1;
+      while (e < n && chars[e] !== ']' && chars[e] !== '[' && chars[e] !== ';' && chars[e] !== ',') e++;
+      if (chars[e] === ']') return group(null, ']');
+    }
     if (c === '√') {
       p++;
       const a = atom(stop);
@@ -215,11 +226,11 @@ export function layoutChars(chars) {
     if (c.length > 1) { p++; return { k: 'ch', i: s, start: s, end: p }; }
     return null;
   }
-  function group(fn) {
+  function group(fn, closer = ')') {
     const open = p++;
-    const body = seq({ paren: true });
+    const body = seq({ paren: true, close: closer });
     let close = null;
-    if (chars[p] === ')') close = p++;
+    if (chars[p] === closer) close = p++;
     const g = { k: 'grp', open, close, body, fn, start: fn ?? open, end: p };
     // √( and e^( draw their own structure: the closing bracket is not shown.
     if (close != null && (chars[open] === '√(' || chars[open] === 'e^(')) hidden.add(close);
@@ -343,8 +354,17 @@ export class MathModel {
     }
     // A closing bracket typed before one that is already there steps over it.
     if (k === ')' && ch[c] === ')') { this.caret = settle(L, c + 1, 1, n); return true; }
+    // « ] » closes the unit: out of a denominator or an exponent first
+    // ([N/kg], [m/s^2] typed on a keyboard).
+    if (k === ']') {
+      let j = c;
+      while (ch[j] === ')' && L.hidden.has(j)) j++;
+      if (ch[j] === ']') { this.caret = settle(L, j + 1, 1, n); return true; }
+    }
+    // The key [ ] of units (physics): both brackets, the caret inside.
+    if (k === '[]') { ch.splice(c, 0, '[', ']'); this.caret = c + 1; return true; }
     // = and ; never belong under a bar or in an exponent: step out first.
-    if (k === '=' || k === ';') {
+    if (k === '=' || k === ';' || k === '≈') {
       for (let g = this.holder(); g; g = this.holder()) this.caret = settle(this.layout(), g.close + 1, 1, ch.length);
     }
     // An opening bracket brings its closing one: what follows goes inside.
@@ -451,6 +471,8 @@ export class MathInput extends MathModel {
     const allowed = new Set(this.allKeys);
     const letters = [...allowed].some((k) => /^[a-zA-Zπ]$/.test(k));
     const map = { '*': '×', ':': '÷', '/': 'frac', '.': ',', Backspace: 'back', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter' };
+    if (allowed.has('[]')) { map['['] = '[]'; allowed.add(']'); }
+    if (allowed.has('≈')) map['~'] = '≈';
     // Without letters on the keypad, x means × and r or v mean √.
     if (!letters) Object.assign(map, { x: '×', r: '√', v: '√' });
     let k = map[e.key] ?? e.key;
@@ -520,7 +542,7 @@ export function tabsOf(keys) {
 
 function tabLabel(t, i) {
   if (t.id === 'auto') return `+ ${t.keys.filter((k) => !NAV.has(k)).slice(0, 3).map((k) => (k === 'frac' ? '½' : k === '^' ? 'xⁿ' : k.replace(/\($/, '').trim())).join(' ')}`;
-  return TAB_LABEL[t.id] || (i === 0 ? '123' : t.id);
+  return t.label || TAB_LABEL[t.id] || (i === 0 ? '123' : t.id);
 }
 
 // ---------- drawing ----------
@@ -564,7 +586,7 @@ function charHtml(chars, i, end = i + 1) {
   // A minus at the start, after a bracket or an operator is a sign.
   const prev = chars[i - 1];
   const sign = c === '-' && (i === 0 || '(+-×÷^=;'.includes(prev) || isOpenChunk(prev ?? ''));
-  const cls = sign ? 'm-op m-neg' : '+-×÷=<>≤≥≠'.includes(c) ? 'm-op' : 'm-par';
+  const cls = sign ? 'm-op m-neg' : '+-×÷=<>≤≥≠≈'.includes(c) ? 'm-op' : 'm-par';
   return `<span class="${cls}" data-i="${i}">${esc(show)}</span>`;
 }
 
@@ -624,9 +646,11 @@ export function renderChars(chars, caret = -1) {
     if (c === 'e^(') return `${gap(g.open)}<i class="m-var" data-i="${g.open}">e</i><sup class="m-sup" data-i="${g.open}">${inner()}</sup>`;
     let head = '';
     if (g.fn != null) for (let x = g.fn; x < g.open; x++) head += `${gap(x)}<span class="m-fn" data-i="${x}">${esc(chars[x])}</span>`;
-    const open = c.length > 1 ? `<span class="m-fn" data-i="${g.open}">${esc(CHUNK_SHOW[c] ?? c)}</span>` : `<span class="m-par" data-i="${g.open}">(</span>`;
+    const unit = c === '[';
+    const open = c.length > 1 ? `<span class="m-fn" data-i="${g.open}">${esc(CHUNK_SHOW[c] ?? c)}</span>` : `<span class="m-par" data-i="${g.open}">${unit ? '[' : '('}</span>`;
     const body = gap(g.open + 1) + seq(g.body) + gap(end);
-    return `${head}${gap(g.open)}${open}${body}${g.close != null ? `<span class="m-par" data-i="${g.close}">)</span>` : ''}`;
+    const shut = g.close != null ? `<span class="m-par" data-i="${g.close}">${unit ? ']' : ')'}</span>` : '';
+    return unit ? `${gap(g.open)}<span class="m-unitgrp">${open}${body}${shut}</span>` : `${head}${gap(g.open)}${open}${body}${shut}`;
   }
 
   let out = seq(L.items) + gap(chars.length);

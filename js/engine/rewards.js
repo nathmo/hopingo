@@ -41,6 +41,31 @@ export const BADGES = [
   { id: 'racines', icon: '🌳', name: t('Aux racines'), desc: t('Maîtrise toutes les compétences sur les racines carrées.'), check: (p) => unitMastered(p, 'racines') },
 ];
 
+// Badges of the other chapters (physics, Python).
+BADGES.push(
+  { id: 'phys-outils', icon: '🧰', name: t('Boîte à outils'), desc: t('Maîtrise les outils du physicien.'), check: (p) => unitMastered(p, 'phys-outils') },
+  { id: 'energie', icon: '🔋', name: t('Plein d\'énergie'), desc: t('Maîtrise l\'énergie et la puissance.'), check: (p) => unitMastered(p, 'energie') },
+  { id: 'recette', icon: '🧪', name: t('Chef de la recette'), desc: t('Maîtrise la recette en 6 étapes.'), check: (p) => unitMastered(p, 'recette') },
+  { id: 'incertitudes', icon: '🎯', name: t('Pire cas'), desc: t('Maîtrise les fourchettes.'), check: (p) => unitMastered(p, 'incertitudes') },
+  { id: 'python', icon: '🐍', name: t('Pythoniste'), desc: t('Maîtrise le chapitre Python.'), check: (p) => unitMastered(p, 'python') },
+);
+
+// How far a badge is: {n, of}, shown on the progress screen as a meter.
+const GOALS = {
+  first: (p) => [p.stats.lessons, 1], perfect: (p) => [p.stats.perfect, 1],
+  streak3: (p) => [p.streak.best, 3], streak7: (p) => [p.streak.best, 7], streak30: (p) => [p.streak.best, 30],
+  crown: (p) => [Object.values(p.skills).some((s) => s.mastered && !s.testedOut) ? 1 : 0, 1],
+  trap: (p) => [Object.values(p.traps).some((x) => x.cleared) ? 1 : 0, 1],
+  steps10: (p) => [p.stats.steps, 10], xp500: (p) => [p.xp, 500],
+};
+export function badgeProgress(p, b) {
+  const g = GOALS[b.id];
+  const [n, of] = g ? g(p) : [unitSkills(b.id).filter((s) => p.skills[s.id]?.mastered).length, unitSkills(b.id).length];
+  return { n: Math.min(n || 0, of), of };
+}
+// The unit a badge rewards, or null for the general badges.
+export const badgeUnit = (b) => (GOALS[b.id] ? null : b.id);
+
 function unitMastered(p, unitId) {
   return unitSkills(unitId).every((s) => p.skills[s.id]?.mastered);
 }

@@ -48,7 +48,11 @@ const KEYS = ['1', '2', '3', '×', 'frac', 'back', '4', '5', '6', '+', '-', '^',
 
 // A numeric answer, checked the physicist's way (js/physics/checker.js).
 // traps: [[value in the answer unit, rule id]].
-function answer(skill, level, prompt, value, unit, { traps = [], solution = [], key, sec } = {}) {
+// phys: the data of a written solution in six steps (js/physics/written.js):
+// P(find, formula, data in SI, isolated formula).
+const P = (find, src, data, iso = null) => ({ find, formulas: [src], data, iso: iso || src });
+
+function answer(skill, level, prompt, value, unit, { traps = [], solution = [], key, sec, phys } = {}) {
   let expected = typed(value, sigOf(value) <= 4 ? 4 : 3);
   // 100 080 rounded to 3 figures is 100 000, which reads as 1 figure (below
   // minSig): the expected answer is then the exact value.
@@ -59,6 +63,7 @@ function answer(skill, level, prompt, value, unit, { traps = [], solution = [], 
     form: 'any', traps: [], keys: KEYS, suffix: unitText(unit), figure: null, baits: [],
     solution, expectedSec: sec ?? (level <= 2 ? 45 : level <= 4 ? 70 : 100),
     key: `${skill}:${key}`,
+    ...(phys ? { phys: { ...phys, unit } } : {}),
   };
   for (const [v, rule] of traps) {
     if (!rule || !Number.isFinite(v) || fix(v) === 0) continue;
@@ -104,6 +109,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[m * h, 'ph_ep_forget_g']],
       solution: [first('E_p = m g h'), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
       key: `${i}:${m}:${h}`,
+      phys: P('E_p', 'E_p = m g h', { m, g: G, h }),
     });
   }
   if (level === 3) {
@@ -115,6 +121,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[E / h, 'ph_ep_forget_g'], [(G * h) / E, 'ph_iso_flip'], [E * G * h, 'iso_wrong_inverse']],
         solution: [first('E_p = m g h'), iso('m = E_p/(g h)'), L(`${F('m')} = ${fr(Q(E, 'J'), `10 N/kg · ${Q(h, 'm')}`)}`), res('m', m, 'kg')],
         key: `m:${E}:${h}`,
+        phys: P('m', 'E_p = m g h', { E_p: E, g: G, h }, 'm = E_p/(g h)'),
       });
     }
     const m = pg(rng, 100, 800, 50);
@@ -124,6 +131,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[E / m, 'ph_ep_forget_g'], [(m * G) / E, 'ph_iso_flip'], [E * m * G, 'iso_wrong_inverse']],
       solution: [first('E_p = m g h'), iso('h = E_p/(m g)'), L(`${F('h')} = ${fr(Q(E, 'J'), `${Q(m, 'kg')} · 10 N/kg`)}`), res('h', h, 'm')],
       key: `h:${E}:${m}`,
+      phys: P('h', 'E_p = m g h', { E_p: E, m, g: G }, 'h = E_p/(m g)'),
     });
   }
   if (level === 4) {
@@ -137,6 +145,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[mg * G * h, 'ph_gram_as_kg'], [m * h, 'ph_ep_forget_g']],
         solution: [first('E_p = m g h'), si(`${F('m')} = ${Q(mg, 'g')} = ${Q(m, 'kg')}`), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
         key: `g:${mg}:${h}`,
+        phys: P('E_p', 'E_p = m g h', { m, g: G, h }),
       });
     }
     if (v === 1) {
@@ -148,6 +157,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[m * G * hc, 'ph_not_si'], [m * h, 'ph_ep_forget_g']],
         solution: [first('E_p = m g h'), si(`${F('h')} = ${Q(hc, 'cm')} = ${Q(h, 'm')}`), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
         key: `cm:${m}:${hc}`,
+        phys: P('E_p', 'E_p = m g h', { m, g: G, h }),
       });
     }
     if (v === 2) {
@@ -158,6 +168,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[(mt * G * h) / 1000, 'ph_not_si'], [mt * h, 'ph_ep_forget_g']],
         solution: [first('E_p = m g h'), si(`${F('m')} = ${Q(mt, 't')} = ${Q(mt * 1000, 'kg')}`), L(`${F('E_p')} = ${Q(mt * 1000, 'kg')} · 10 N/kg · ${Q(h, 'm')} = ${Q(EkJ * 1000, 'J')}`), res('E_p', EkJ, 'kJ')],
         key: `t:${mt}:${h}`,
+        phys: P('E_p', 'E_p = m g h', { m: fix(mt * 1000), g: G, h }),
       });
     }
     const m = pg(rng, 20, 50, 5);
@@ -167,6 +178,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[EkJ / (G * h), 'ph_not_si'], [(EkJ * 1000) / h, 'ph_ep_forget_g']],
       solution: [first('E_p = m g h'), iso('m = E_p/(g h)'), si(`${F('E_p')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')}`), L(`${F('m')} = ${fr(Q(EkJ * 1000, 'J'), `10 N/kg · ${Q(h, 'm')}`)}`), res('m', m, 'kg')],
       key: `kJ:${EkJ}:${h}`,
+      phys: P('m', 'E_p = m g h', { E_p: fix(EkJ * 1000), g: G, h }, 'm = E_p/(g h)'),
     });
   }
   // Level 5.
@@ -180,6 +192,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[(m * G * zb) / 1000, 'ph_height_altitude'], [(m * dh) / 1000, 'ph_ep_forget_g']],
       solution: [L(`${F('h')} = ${Q(zb, 'm')} − ${Q(za, 'm')} = ${Q(dh, 'm')}`, t('La hauteur dont elle monte : arrivée moins départ.')), first('E_p = m g h'), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(dh, 'm')} = ${Q(m * G * dh, 'J')}`), res('E_p', EkJ, 'kJ')],
       key: `alt:${a}:${m}`,
+      phys: P('E_p', 'E_p = m g h', { m, g: G, h: dh }),
     });
   }
   if (v === 1) {
@@ -191,6 +204,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[n * m * h, 'ph_ep_forget_g']],
       solution: [L(`${F('m')} = ${n} · ${Q(m, 'kg')} = ${Q(n * m, 'kg')}`, t('La masse totale des sacs.')), first('E_p = m g h'), L(`${F('E_p')} = ${Q(n * m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
       key: `n:${n}:${m}:${h}`,
+      phys: P('E_p', 'E_p = m g h', { m: n * m, g: G, h }),
     });
   }
   if (v === 2) {
@@ -243,6 +257,7 @@ GEN['ph-ec'] = (level, rng) => {
       traps: [[m * v * v, 'ph_ec_forget_half'], [0.5 * m * v, 'ph_ec_forget_square'], [m * v, 'ph_ec_forget_square']],
       solution: [first('E_c = 1/2 m v^2'), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(v, 'm/s')})²`), res('E_c', E, 'J')],
       key: `${level}:${i}:${m}:${v}`,
+      phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
     });
   }
   if (level === 3) {
@@ -257,6 +272,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[(2 * E) / m, 'ph_forget_sqrt'], [Math.sqrt(E / m), 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), iso('v = √((2 E_c)/m)'), L(`${F('v')} = √(2 · ${Q(E, 'J')} / ${Q(m, 'kg')})`), res('v', v, 'm/s')],
         key: `v:${pomme}:${m}:${E}`,
+        phys: P('v', 'E_c = 1/2 m v^2', { E_c: E, m }, 'v = √((2 E_c)/m)'),
       });
     }
     const m = pg(rng, 5, 40, 1);
@@ -266,6 +282,7 @@ GEN['ph-ec'] = (level, rng) => {
       traps: [[E / (v * v), 'ph_ec_forget_half'], [(2 * E) / v, 'ph_ec_forget_square']],
       solution: [first('E_c = 1/2 m v^2'), iso('m = (2 E_c)/v^2'), L(`${F('m')} = ${fr(`2 · ${Q(E, 'J')}`, `(${Q(v, 'm/s')})²`)}`), res('m', m, 'kg')],
       key: `m:${v}:${E}`,
+      phys: P('m', 'E_c = 1/2 m v^2', { E_c: E, v }, 'm = (2 E_c)/v^2'),
     });
   }
   if (level === 4) {
@@ -279,6 +296,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[(0.5 * m * vk * vk) / 1000, 'ph_kmh_not_converted'], [(0.5 * m * (vk * 3.6) ** 2) / 1000, 'speed_factor_wrong_way'], [(m * v * v) / 1000, 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), si(`${F('v')} = ${Q(vk, 'km/h')} = ${num(vk)} : 3,6 = ${Q(fix(v), 'm/s')}`), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(fix(v), 'm/s')})² = ${Q(EkJ * 1000, 'J')}`), res('E_c', EkJ, 'kJ')],
         key: `car:${m}:${vk}`,
+        phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
       });
     }
     if (w === 1) {
@@ -290,6 +308,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[0.5 * mg * v * v, 'ph_gram_as_kg'], [m * v * v, 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), si(`${F('m')} = ${Q(mg, 'g')} = ${Q(m, 'kg')}`), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(v, 'm/s')})²`), res('E_c', E, 'J')],
         key: `tennis:${mg}:${v}`,
+        phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
       });
     }
     if (w === 2) {
@@ -301,6 +320,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[0.5 * m * vk * vk, 'ph_kmh_not_converted'], [0.5 * m * (vk * 3.6) ** 2, 'speed_factor_wrong_way'], [m * v * v, 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), si(`${F('v')} = ${Q(vk, 'km/h')} = ${num(vk)} : 3,6 = ${Q(v, 'm/s')}`), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(v, 'm/s')})²`), res('E_c', E, 'J')],
         key: `cargo:${m}:${vk}`,
+        phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
       });
     }
     const m = pg(rng, 60, 90, 5);
@@ -311,6 +331,7 @@ GEN['ph-ec'] = (level, rng) => {
       traps: [[v, 'ph_kmh_not_converted'], [v / 3.6, 'speed_factor_wrong_way'], [Math.sqrt((2 * EkJ) / m) * 3.6, 'ph_not_si'], [((2 * EkJ * 1000) / m) * 3.6, 'ph_forget_sqrt']],
       solution: [first('E_c = 1/2 m v^2'), iso('v = √((2 E_c)/m)'), si(`${F('E_c')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')}`), L(`${F('v')} = √(2 · ${Q(EkJ * 1000, 'J')} / ${Q(m, 'kg')}) = ${Q(v, 'm/s')}`), res('v', vk, 'km/h', t('De m/s en km/h : × 3,6.'))],
       key: `ski:${m}:${v}`,
+      phys: P('v', 'E_c = 1/2 m v^2', { E_c: fix(EkJ * 1000), m }, 'v = √((2 E_c)/m)'),
     });
   }
   // Level 5.
@@ -370,6 +391,7 @@ GEN['ph-work'] = (level, rng) => {
       traps: [[Fv / d, 'iso_wrong_inverse']],
       solution: [first('E = F d'), L(`${F('E')} = ${Q(Fv, 'N')} · ${Q(d, 'm')}`), res('E', E, 'J', t('Des N·m, c\'est-à-dire des joules.'))],
       key: `${i}:${Fv}:${d}`,
+      phys: P('E', 'E = F d', { F: Fv, d }),
     });
   }
   if (level === 3) {
@@ -381,6 +403,7 @@ GEN['ph-work'] = (level, rng) => {
         traps: [[d / E, 'ph_iso_flip'], [E * d, 'iso_wrong_inverse']],
         solution: [first('E = F d'), iso('F = E/d'), L(`${F('F')} = ${fr(Q(E, 'J'), Q(d, 'm'))}`), res('F', Fv, 'N')],
         key: `F:${E}:${d}`,
+        phys: P('F', 'E = F d', { E, d }, 'F = E/d'),
       });
     }
     const Fv = pg(rng, 800, 3000, 100);
@@ -390,6 +413,7 @@ GEN['ph-work'] = (level, rng) => {
       traps: [[Fv / E, 'ph_iso_flip'], [E * Fv, 'iso_wrong_inverse']],
       solution: [first('E = F d'), iso('d = E/F'), L(`${F('d')} = ${fr(Q(E, 'J'), Q(Fv, 'N'))}`), res('d', d, 'm')],
       key: `d:${E}:${Fv}`,
+      phys: P('d', 'E = F d', { E, F: Fv }, 'd = E/F'),
     });
   }
   if (level === 4) {
@@ -402,6 +426,7 @@ GEN['ph-work'] = (level, rng) => {
         traps: [[Fv * dk, 'ph_not_si']],
         solution: [first('E = F d'), si(`${F('d')} = ${Q(dk, 'km')} = ${Q(dk * 1000, 'm')}`), L(`${F('E')} = ${Q(Fv, 'N')} · ${Q(dk * 1000, 'm')}`), res('E', E, 'J')],
         key: `km:${Fv}:${dk}`,
+        phys: P('E', 'E = F d', { F: Fv, d: fix(dk * 1000) }),
       });
     }
     if (w === 1) {
@@ -412,6 +437,7 @@ GEN['ph-work'] = (level, rng) => {
         traps: [[EkJ / d, 'ph_not_si'], [d / (EkJ * 1000), 'ph_iso_flip']],
         solution: [first('E = F d'), iso('F = E/d'), si(`${F('E')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')}`), L(`${F('F')} = ${fr(Q(EkJ * 1000, 'J'), Q(d, 'm'))}`), res('F', Fv, 'N')],
         key: `kJ:${d}:${EkJ}`,
+        phys: P('F', 'E = F d', { E: fix(EkJ * 1000), d }, 'F = E/d'),
       });
     }
     const Fv = pg(rng, 100, 250, 10);
@@ -421,6 +447,7 @@ GEN['ph-work'] = (level, rng) => {
       traps: [[Fv * dc, 'ph_not_si']],
       solution: [first('E = F d'), si(`${F('d')} = ${Q(dc, 'cm')} = ${Q(dc / 100, 'm')}`), L(`${F('E')} = ${Q(Fv, 'N')} · ${Q(dc / 100, 'm')}`), res('E', E, 'J')],
       key: `cm:${Fv}:${dc}`,
+      phys: P('E', 'E = F d', { F: Fv, d: fix(dc / 100) }),
     });
   }
   // Level 5.
