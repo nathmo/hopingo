@@ -7,6 +7,8 @@ import { SKILL_BY_ID } from '../../content/skills.js';
 import { canOpen } from '../../engine/learner.js';
 import { topBar, bottomNav } from './common.js';
 import { t } from '../../i18n.js';
+import { focusTopic, trapInFocus, setFocusTopic } from '../../engine/focus.js';
+import { TOPIC_BY_ID } from '../../content/topics.js';
 
 const mathify = (s) => s.replace(/(\d+\/\d+|\d+)/g, (m) => `<span class="m">${renderText(m)}</span>`);
 
@@ -33,11 +35,18 @@ function trapCard(app, id, tr) {
 
 export function trapsScreen(root, _args, app) {
   const p = app.profile;
-  const entries = Object.entries(p.traps).filter(([id]) => RULE_BY_ID[id]);
+  const topic = focusTopic(p);
+  const x = topic && TOPIC_BY_ID[topic];
+  // Only the traps of the chosen topic (the chip of the top bar).
+  const all = Object.entries(p.traps).filter(([id]) => RULE_BY_ID[id]);
+  const entries = all.filter(([id]) => trapInFocus(p, id));
+  const elsewhere = all.filter(([id, tr]) => tr.active && !trapInFocus(p, id)).length;
   const active = entries.filter(([, tr]) => tr.active);
   const cleared = entries.filter(([, tr]) => !tr.active && tr.cleared);
   const main = h('main.page',
     h('h1', t('Mes pièges')),
+    h('p.progress-topic', { style: x ? { '--unit': x.color } : null }, x ? `${x.icon} ${t(x.title)}` : `🌐 ${t('Tous les thèmes')}`,
+      elsewhere ? h('button.btn.small.ghost', { type: 'button', onclick: () => { setFocusTopic(p, null); app.save(); app.go('traps'); } }, t('+ {n} dans les autres thèmes', { n: elsewhere })) : null),
     active.length
       ? bubble(t('Un piège, c\'est une erreur qui revient. Pour le déjouer, réussis les questions qui le tendent sur <b>3 jours différents</b>.'), 'think')
       : bubble(entries.length ? t('Aucun piège actif : bravo !') : t('Pas encore de piège repéré. Quand une même erreur revient deux fois, je la note ici pour qu\'on la travaille.'), 'happy'),

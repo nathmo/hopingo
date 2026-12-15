@@ -44,3 +44,18 @@
 .step-line.shown { color: var(--muted); }
 .recipe-formula .m, .recipe-formulas .m { font-weight: 400; }
 .recipe-unit .m-op { margin: 0 1px; }
+
+/* Written solution of a physics question (js/physics/written.js, js/ui/draft.js). */
+.phys-guide { margin: 4px 0 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.phys-steps { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.phys-chip { font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #ecebf6; color: var(--muted); border: 2px solid transparent; }
+.phys-chip.done { background: var(--green-soft); color: var(--green); }
+.phys-chip.now { border-color: currentColor; color: #5b3fd6; background: #f1edff; }
+.phys-ask { text-align: center; max-width: 46em; }
+.phys-hint { background: #fff4e0; border-radius: 12px; padding: 6px 12px; max-width: 46em; }
+.phys-hint-btn { align-self: center; }
+.phys-calc { margin-left: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+.phys-calc.ok { background: var(--green-soft); color: var(--green); }
+.phys-calc.bad { background: var(--red-soft); color: var(--red); }
+.m-unitgrp { font-style: normal; color: #5b3fd6; }
+.m-unitgrp .m-var { font-style: normal; }

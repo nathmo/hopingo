@@ -10,6 +10,14 @@ import { t } from '../i18n.js';
 import { renderChars } from './keypad.js';
 import { StepChain, stepSign } from '../judges/steps.js';
 import { RULE_BY_ID } from '../math/malrules.js';
+import { STEPS, STEP_NAME, nextStep, hintFor } from '../physics/written.js';
+
+// The calculator's result of a physics line: « 🧮 35 kg ».
+const calcHtml = (d) => {
+  const v = Number(d.value.toPrecision(6));
+  const text = Math.abs(v) >= 1e7 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(4).replace(/e\+?(-?\d+)/, '·10<sup>$1</sup>') : String(v);
+  return `<span class="phys-calc ${d.coherent ? 'ok' : 'bad'}">🧮 ${text.replace('.', ',')} ${d.unit || ''}</span>`;
+};
 
 // A line drawn as the field draws it, without the caret.
 export const lineHtml = (text) => `<span class="m">${renderChars([...String(text).replace(/−/g, '-')]).replace(/ data-i="\d+"/g, '')}</span>`;
@@ -23,14 +31,36 @@ export function mountSteps(item, input, { explain, onLines } = {}) {
   const say = (msg, kind = 'info') => { feedback.className = `step-feedback ${kind}`; feedback.innerHTML = msg; };
   const clear = () => { feedback.className = 'step-feedback'; feedback.innerHTML = ''; };
 
-  const addLine = (text, how) => {
+  const addLine = (text, how, v = {}) => {
     if (!history.children.length && chain.start) history.appendChild(h('div.step-line.first', html(lineHtml(chain.start))));
     const ok = how === 'ok';
+    const tag = ok && v.stepName ? `✓ ${v.stepName}` : ok ? t('✓ vérifiée') : t('brouillon (non vérifiée)');
     history.appendChild(h(`div.step-line.${ok ? 'ok' : 'draft'}`, { 'data-text': text },
       h('span.eq', ok ? sign : '✎'), html(lineHtml(text)),
-      h(`span.step-tag${ok ? '.checked' : ''}`, ok ? t('✓ vérifiée') : t('brouillon (non vérifiée)'))));
+      v.display ? html(calcHtml(v.display)) : null,
+      h(`span.step-tag${ok ? '.checked' : ''}`, tag)));
     history.scrollTop = history.scrollHeight;
   };
+  // Physics: the steps to do, named (guided, named), with a hint button.
+  const phys = chain.phys;
+  const guide = phys && phys.mode !== 'free' ? h('div.phys-guide') : null;
+  let hints = 0;
+  const refreshGuide = () => {
+    if (!guide) return;
+    const st = phys.state;
+    const next = nextStep(st);
+    const chips = h('div.phys-steps', ...STEPS.map((s, i) => h(`span.phys-chip${st.done.has(s) ? '.done' : ''}${phys.mode === 'guide' && s === next ? '.now' : ''}`, `${st.done.has(s) ? '✓' : i + 1} ${t(STEP_NAME[s])}`)));
+    const parts = [chips];
+    if (phys.mode === 'guide' && next) {
+      parts.push(h('div.phys-ask', h('b', t('Étape {i} / {n} — {name}', { i: STEPS.indexOf(next) + 1, n: STEPS.length, name: t(STEP_NAME[next]) })), ' ', hintFor(phys.pb, next, 1)));
+      const hintBox = h('div.phys-hint');
+      hintBox.hidden = hints === 0;
+      if (hints) hintBox.textContent = hintFor(phys.pb, next, 2);
+      parts.push(h('button.btn.small.ghost.phys-hint-btn', { type: 'button', onclick: () => { hints += 1; refreshGuide(); } }, t('💡 Indice')), hintBox);
+    }
+    guide.replaceChildren(...parts);
+  };
+  refreshGuide();
 
   function add() {
     const text = input.value;
@@ -44,7 +74,8 @@ export function mountSteps(item, input, { explain, onLines } = {}) {
       return;
     }
     play(v.kind === 'ok' ? 'good' : 'tap');
-    addLine(text, v.kind);
+    addLine(text, v.kind, v);
+    if (phys) { hints = 0; refreshGuide(); }
     input.set('');
     if (v.message || v.note) say(`<p>${v.message || v.note}</p>`, v.kind === 'ok' ? 'good' : 'info'); else clear();
     copyBtn.hidden = false;
@@ -59,8 +90,14 @@ export function mountSteps(item, input, { explain, onLines } = {}) {
   const tools = h('div.step-tools.draft-tools', addBtn, copyBtn,
     h('span.draft-hint', chain.checked ? t('Écris tes étapes ici : chacune est vérifiée.') : t('Écris tes étapes ici, au brouillon.')));
   return {
-    chain, history, tools, feedback, add,
-    // The answer when the field is empty: the last line.
-    lastText: () => chain.lines[chain.lines.length - 1]?.text ?? '',
+    chain, history, tools, feedback, add, guide,
+    // The answer when the field is empty: the last line (the number of a
+    // result line for physics).
+    lastText: () => chain.answerText(),
+    // Steps still to write before the answer (guided physics), as a message.
+    missingMessage: () => {
+      const miss = chain.missing();
+      return miss.length ? t('Avant la réponse, il manque : {list}.', { list: miss.map((s) => `« ${t(STEP_NAME[s])} »`).join(', ') }) : '';
+    },
   };
 }

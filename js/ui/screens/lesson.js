@@ -325,7 +325,7 @@ export function lessonScreen(root, args, app) {
     if (phase === 'feedback' && e.key === 'Enter') { e.preventDefault(); if (mayContinue()) next(); return; }
     if (phase === 'intro' && e.key === 'Enter') { e.preventDefault(); lesson.answer(item, {}); next(); return; }
     if (phase !== 'answer' || !ctrl) return;
-    if (e.key === 'Enter' && !ctrl.ownFlow) { e.preventDefault(); check(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !ctrl.ownFlow) { e.preventDefault(); check(); return; }
     // Enter must not also activate the feedback button that takes focus.
     if (e.key === 'Enter') e.preventDefault();
     ctrl.onKey?.(e);

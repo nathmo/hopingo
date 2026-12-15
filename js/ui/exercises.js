@@ -38,6 +38,8 @@ import { mountDomain } from './domain.js';
 import { mountCode } from './code-input.js';
 import { mountReadtable } from './readtable.js';
 import { mountRecipe } from './recipe.js';
+import { physTabs } from './phys-keys.js';
+import { toAnswerText } from '../physics/written.js';
 import { mountConvtable } from './convtable.js';
 import { mountTyping } from './typing-item.js';
 import { mountPyout, mountPyline, mountPyprog, mountShell } from './py-items.js';
@@ -171,13 +173,14 @@ MOUNTS.answer = (item, ctx, body) => {
   let steps = null;
   const input = new MathInput({
     // The item's keypad, and a « + » tab with what the question uses.
-    keysets: keysForItem(item),
+    // A physics question with its data: letters, units, a full keyboard.
+    keysets: item.phys ? physTabs(item) : keysForItem(item),
     placeholder: t('Ta réponse'),
     onChange: (v) => ctx.ready(v.length > 0 || !!steps?.chain.lines.length),
     onEnter: () => ctx.submit(),
   });
   steps = mountSteps(item, input, { explain: explainRule, onLines: (n) => ctx.ready(n > 0 || input.value.length > 0) });
-  body.append(steps.history, h('div.answer-row', input.display, item.suffix ? h('span.suffix', item.suffix) : null), steps.tools, steps.feedback);
+  body.append(...(steps.guide ? [steps.guide] : []), steps.history, h('div.answer-row', input.display, item.suffix ? h('span.suffix', item.suffix) : null), steps.tools, steps.feedback);
   // Checker answers (2^3×3, 6√2) are not a single number.
   const expected = item.checker ? null : evaluate(parse(item.expected));
   // A wrong answer also reports the traps named in the steps.
@@ -193,6 +196,9 @@ MOUNTS.answer = (item, ctx, body) => {
       input.handleKey(e);
     },
     check() {
+      // Guided physics: the steps come before the answer.
+      const miss = steps.missingMessage();
+      if (miss && (input.value || steps.lastText())) { input.flash(); return { stayOpen: true, message: miss }; }
       const r = checkValue();
       // Right in the end after a wrong step fixed on the way: a success
       // after correction, with the theory of the mistake (lesson.js).
@@ -205,8 +211,15 @@ MOUNTS.answer = (item, ctx, body) => {
   };
   // The answer itself (the field, or the last step line).
   function checkValue() {
-    const value = input.value || steps.lastText();
+    let value = input.value || steps.lastText();
     if (!value) return null;
+    // Physics: « m = 35 kg » or « 0,035 t » in the field is read in the
+    // unit of the answer.
+    if (item.phys && steps.chain.phys && /[^\d\s,.·×^()\-−]/.test(value)) {
+      const a = toAnswerText(steps.chain.phys.pb, value);
+      if (!a.text) { input.flash(); return { stayOpen: true, message: a.message }; }
+      value = a.text;
+    }
     // Answers that are not one number (2^3×3, 6√2) have their own checker.
     if (item.checker) {
       const r = CHECKERS[item.checker](item, value);

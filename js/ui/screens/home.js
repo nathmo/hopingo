@@ -21,6 +21,7 @@ import {
 } from '../../engine/learner.js';
 import { DAY } from '../../engine/time.js';
 import { currentStreak } from '../../engine/rewards.js';
+import { setFocusTopic } from '../../engine/focus.js';
 import { topBar, bottomNav, starRow } from './common.js';
 import { examsForUnit } from '../../engine/exam.js';
 import { EXAM_BY_ID } from '../../content/uni/exams.js';
@@ -148,6 +149,8 @@ function keyboardPicker(p, app) {
 
 function topicScreen(root, topicId, args, app) {
   const p = app.profile;
+  // Opening a topic makes it the one worked on (the chip of the top bar).
+  if (p.focusTopic !== topicId) { setFocusTopic(p, topicId); app.save(); }
   const x = TOPIC_BY_ID[topicId];
   const next = nextFocus(p);
   const target = topicTarget(p, topicId, next);

@@ -54,6 +54,8 @@ export const app = {
     }
     root.innerHTML = '';
     root.className = `screen-${name}`;
+    app.current = name;
+    app.args = args;
     const result = SCREENS[name](root, args, app);
     if (typeof result === 'function') cleanup = result;
     window.scrollTo(0, 0);
