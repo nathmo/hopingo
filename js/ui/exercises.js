@@ -215,7 +215,7 @@ MOUNTS.answer = (item, ctx, body) => {
     if (!value) return null;
     // Physics: « m = 35 kg » or « 0,035 t » in the field is read in the
     // unit of the answer.
-    if (steps.chain.phys && /[^\d\s,.·×^()\-−]/.test(value)) {
+    if (item.checker === 'phys' && steps.chain.phys && /[^\d\s,.·×^()\-−]/.test(value)) {
       const a = toAnswerText(steps.chain.phys.pb, value);
       if (!a.text) { input.flash(); return { stayOpen: true, message: a.message }; }
       value = a.text;

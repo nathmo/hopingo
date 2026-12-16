@@ -76,6 +76,8 @@ export function physItem(skill, level, prompt, value, unit, opts = {}) {
     checker: 'phys', value: v, minSig, physTraps: [],
     // The unit, for written lines (js/physics/written.js).
     physUnit: unit && unit !== '1' ? unit : null,
+    // The data of a written solution in six steps (js/physics/written.js).
+    ...(opts.phys ? { phys: { ...opts.phys, unit } } : {}),
     form: 'any', traps: [], keys: opts.keys || NUMKEYS,
     suffix: opts.suffix ?? (unit && unit !== '1' ? unitText(unit) : ''), figure: null,
     baits: [], solution, expectedSec: sec,

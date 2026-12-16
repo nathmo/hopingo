@@ -49,10 +49,11 @@ export function mountSteps(item, input, { explain, onLines } = {}) {
     if (!guide) return;
     const st = phys.state;
     const next = nextStep(st);
-    const chips = h('div.phys-steps', ...STEPS.map((s, i) => h(`span.phys-chip${st.done.has(s) ? '.done' : ''}${phys.mode === 'guide' && s === next ? '.now' : ''}`, `${st.done.has(s) ? '✓' : i + 1} ${t(STEP_NAME[s])}`)));
+    const steps = st.steps || STEPS;
+    const chips = h('div.phys-steps', ...steps.map((s, i) => h(`span.phys-chip${st.done.has(s) ? '.done' : ''}${phys.mode === 'guide' && s === next ? '.now' : ''}`, `${st.done.has(s) ? '✓' : i + 1} ${t(STEP_NAME[s])}`)));
     const parts = [chips];
     if (phys.mode === 'guide' && next) {
-      parts.push(h('div.phys-ask', h('b', t('Étape {i} / {n} — {name}', { i: STEPS.indexOf(next) + 1, n: STEPS.length, name: t(STEP_NAME[next]) })), ' ', hintFor(phys.pb, next, 1)));
+      parts.push(h('div.phys-ask', h('b', t('Étape {i} / {n} — {name}', { i: steps.indexOf(next) + 1, n: steps.length, name: t(STEP_NAME[next]) })), ' ', hintFor(phys.pb, next, 1)));
       const hintBox = h('div.phys-hint');
       hintBox.hidden = hints === 0;
       if (hints) hintBox.textContent = hintFor(phys.pb, next, 2);

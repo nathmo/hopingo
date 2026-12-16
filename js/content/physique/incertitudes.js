@@ -9,6 +9,7 @@ import { t } from '../../i18n.js';
 import { F, num, sci, nice, fix, unitText } from './format.js';
 import { physItem, mcq, mathSpan, frac } from './outils.js';
 import { answerItem } from '../items.js';
+import { parseUnit } from '../../physics/units.js';
 
 export const GEN = {};
 
@@ -252,6 +253,14 @@ function computeItem(level, rng) {
   const ends = data.map((d, i) => `${F(`${d.sym}_${sign * s.dir[i] > 0 ? 'max' : 'min'}`)} = ${q(d.c + sign * s.dir[i] * d.u, d.unit, d.dec)}`).join(' ; ');
   return physItem('rg-compute', level, prompt, value, s.unit, {
     traps, minSig: 2,
+    // Written in six steps: the data are the chosen ends, in SI (m_max for m).
+    phys: {
+      find: s.res,
+      formulas: [s.f],
+      data: { ...Object.fromEntries(data.map((d, i) => [d.sym, (d.c + sign * s.dir[i] * d.u) * parseUnit(d.unit).f])), ...(/\bg\b/.test(s.f) ? { g: 10 } : {}), ...(/\bc\b/.test(s.f) && s.res !== 'c' ? { c: 4200 } : {}) },
+      iso: s.f,
+      range: true,
+    },
     solution: [
       { html: ends, note: t('Pour chaque donnée, l\'extrémité qui pousse le résultat dans le bon sens : sous la barre, à l\'envers.') },
       { html: mathSpan(`${F(`${s.res}_${smallest ? 'min' : 'max'}`)} ≈ <b>${nice(value, 3)} ${unitText(s.unit)}</b>`), note: t('Puis les données en SI, et un seul calcul.') },

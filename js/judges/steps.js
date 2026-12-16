@@ -33,7 +33,10 @@ const lettersOf = (text) => [...new Set((String(text).match(/[a-zA-Z]/g) || []))
 export function stepSpecOf(item) {
   // A physics question with its data (js/physics/written.js): a written
   // solution in six steps.
-  if (canWrite(item)) return { kind: 'phys', item, pb: physProblem(item), state: newPhysState(), mode: modeOf(item), start: null };
+  if (canWrite(item)) {
+    const pb = physProblem(item);
+    return { kind: 'phys', item, pb, state: newPhysState(pb.steps), mode: modeOf(item), start: null };
+  }
   const start = item.start?.math ?? null;
   if (item.type !== 'answer' || start == null) return null;
   const kind = item.start.kind || ({
@@ -268,8 +271,10 @@ function judgePhysStep(spec, text) {
   const trial = { ...state, done: new Set(state.done) };
   const v = judgePhysLine(pb, trial, text);
   const next = nextStep(state);
-  const first = v.also || v.step;
-  if (mode === 'guide' && first && first !== 'donnees' && next && STEPS.indexOf(first) > STEPS.indexOf(next)) {
+  // The earliest step of the line (E_p = m g h is Formule and Isoler).
+  const order = state.steps;
+  const first = [v.also, v.step].filter((x) => order.includes(x)).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+  if (mode === 'guide' && first && next && order.indexOf(first) > order.indexOf(next)) {
     return { kind: 'parse', message: t('D\'abord l\'étape « {n} » : {ask}', { n: t(STEP_NAME[next]), ask: t(STEP_ASK[next]) }) };
   }
   if (v.kind === 'ok') {

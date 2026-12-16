@@ -23,6 +23,7 @@ export const GREEK = ['Δ', 'η', 'ρ', 'μ', 'λ', 'θ', 'ω', 'α', 'β', 'γ'
 
 // The symbols of the item's formulas, as keys.
 function symbolsOf(item) {
+  if (item.checker === 'physiso') return item.symbols || [];
   if (!item.phys) return COMMON_SYMBOLS;
   const out = [];
   for (const f of [].concat(item.phys.formulas)) for (const m of String(f).matchAll(/Δ?[A-Za-zηρμλθωσφΩα-ωℓ](?:_[A-Za-z0-9]+)?/gu)) if (!out.includes(m[0])) out.push(m[0]);
@@ -34,6 +35,24 @@ export function physTabs(item) {
   registerSymbols(syms);
   const num = [...(Array.isArray(item.keys) ? item.keys : []), '=', '≈'];
   const letters = [...syms, '=', '[]', 'frac', '(', ')', '^', '√', '×', 'left', 'right', 'back'];
+  // Units in base units: the units first, with « = » to chain them.
+  if (item.checker === 'physunit') {
+    return [
+      { id: 'physunits', keys: [...UNIT_KEYS.filter((k) => k !== '[]'), '=', 'mol'] },
+      { id: 'physnum', keys: num },
+      { id: 'az', keys: [...AZ, ' ', '_', 'back'] },
+      { id: 'AZ', keys: [...AZ.map((c) => c.toUpperCase()), ' ', '_', 'back'] },
+    ];
+  }
+  // Isolating a letter: the letters first.
+  if (item.checker === 'physiso') {
+    return [
+      { id: 'physsym', label: syms.slice(0, 3).map((s) => s.replace(/_(.+)/, '$1')).join(' '), keys: [...syms, '=', 'frac', '(', ')', '^', '√', '×', '+', '-', '1', '2', 'left', 'right', 'back'] },
+      { id: 'az', keys: [...AZ, ' ', '_', 'back'] },
+      { id: 'AZ', keys: [...AZ.map((c) => c.toUpperCase()), ' ', '_', 'back'] },
+      { id: 'grec', keys: GREEK },
+    ];
+  }
   return [
     { id: 'physnum', keys: num },
     { id: 'physsym', label: syms.slice(0, 3).map((s) => s.replace(/_(.+)/, '$1')).join(' '), keys: letters },

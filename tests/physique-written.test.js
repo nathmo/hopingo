@@ -140,8 +140,70 @@ test('a question without data: lines that reach the answer are checked, the othe
   do { it = GEN['ph-elec-energy'](3, { int: (a) => (n++ % 3 === 0 ? 1 : a), chance: () => false, pick: (a) => a[0], shuffle: (a) => a }); } while (!it.key.includes('WhJ'));
   assert.equal(it.phys, undefined);
   const ch = new StepChain(it);
-  assert.equal(ch.submit('1 Wh = 3600 J').kind, 'draft');
+  assert.equal(ch.submit('E = P t').kind, 'draft');
+  assert.equal(ch.submit('1 Wh = 3600 J').kind, 'ok');
   assert.equal(ch.submit('200 × 3600').kind, 'ok');
   assert.equal(ch.submit('E = 720 000 J').kind, 'ok');
   assert.equal(ch.answerText(), '720000');
+});
+
+test('tools and ranges: every typed question takes checked lines', async () => {
+  const { GEN: G1 } = await import('../js/content/physique/outils.js');
+  const { GEN: G2 } = await import('../js/content/physique/incertitudes.js');
+  const { canWrite } = await import('../js/physics/written.js');
+  const rng = seeded(3);
+  for (const [sk, gen] of [...Object.entries(G1), ...Object.entries(G2)]) {
+    for (let lv = 1; lv <= 5; lv++) {
+      for (let k = 0; k < 8; k++) {
+        const it = gen(lv, rng);
+        if (it.type === 'answer') assert.ok(canWrite(it), `${sk} ${lv} ${it.key}`);
+      }
+    }
+  }
+});
+
+test('isolating a letter: two steps, each line still true', async () => {
+  const { GEN: G1 } = await import('../js/content/physique/outils.js');
+  const rng = seeded(7);
+  let it;
+  do { it = G1['ph-isolate'](1, rng); } while (!(it.variable === 'v' && it.target === 'P/F'));
+  const ch = new StepChain(it);
+  assert.deepEqual(ch.spec.state.steps, ['formule', 'isoler']);
+  assert.equal(ch.submit('P = F v').kind, 'ok');
+  assert.equal(ch.submit('v = P F').kind, 'wrong');
+  assert.equal(ch.submit('v = P/F').kind, 'ok');
+  assert.deepEqual(ch.missing(), []);
+  assert.equal(ch.answerText(), 'v = P/F');
+});
+
+test('a unit in base units: a chain of units', async () => {
+  const { GEN: G1 } = await import('../js/content/physique/outils.js');
+  const { checkPhysUnit } = await import('../js/physics/checker.js');
+  const rng = seeded(7);
+  let it;
+  do { it = G1['ph-base-units'](2, rng); } while (!(it.type === 'answer' && it.unit === 'W'));
+  const ch = new StepChain(it);
+  assert.equal(ch.submit('W = J/s').kind, 'ok');
+  assert.equal(ch.submit('J/s = N·m').kind, 'wrong');
+  assert.equal(ch.submit('W = N·m/s = kg·m^2/s^3').kind, 'ok');
+  assert.equal(checkPhysUnit(it, ch.answerText()).kind, 'done');
+});
+
+test('a calculation line is true or false; a range takes its ends', async () => {
+  const { GEN: G2 } = await import('../js/content/physique/incertitudes.js');
+  const rng = seeded(7);
+  let it;
+  do { it = G2['rg-digits'](2, rng); } while (it.type !== 'answer');
+  const ch = new StepChain(it);
+  assert.equal(ch.submit('3,892 − 3,784 = 0,108').kind, 'ok');
+  assert.equal(ch.submit('3,892 − 3,784 = 0,12').kind, 'wrong');
+  assert.equal(ch.submit('60 × 3600 = 200 000').kind, 'wrong');
+  let r;
+  do { r = G2['rg-compute'](1, rng); } while (!/m g h/.test(r.phys.formulas[0]));
+  const c = new StepChain(r);
+  const m = r.phys.data.m;
+  assert.equal(c.submit(`m = ${String(m).replace('.', ',')} kg`).kind, 'ok');
+  const other = c.submit(`m = ${String(m + (m === Math.max(m, 0) ? 1 : -1)).replace('.', ',')} kg`);
+  assert.equal(other.kind, 'wrong');
+  assert.equal(other.rule, 'rg_same_ends');
 });
