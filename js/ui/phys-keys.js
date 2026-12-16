@@ -6,6 +6,7 @@
 
 import { registerChunks } from './keypad.js';
 import { QUANTITIES, symHtml } from '../physics/quantities.js';
+import { COMMON_SYMBOLS } from '../physics/written.js';
 
 const chunked = new Set();
 function registerSymbols(symbols) {
@@ -22,8 +23,9 @@ export const GREEK = ['Δ', 'η', 'ρ', 'μ', 'λ', 'θ', 'ω', 'α', 'β', 'γ'
 
 // The symbols of the item's formulas, as keys.
 function symbolsOf(item) {
+  if (!item.phys) return COMMON_SYMBOLS;
   const out = [];
-  for (const f of item.phys.formulas) for (const m of String(f).matchAll(/Δ?[A-Za-zηρμλθωσφΩα-ωℓ](?:_[A-Za-z0-9]+)?/gu)) if (!out.includes(m[0])) out.push(m[0]);
+  for (const f of [].concat(item.phys.formulas)) for (const m of String(f).matchAll(/Δ?[A-Za-zηρμλθωσφΩα-ωℓ](?:_[A-Za-z0-9]+)?/gu)) if (!out.includes(m[0])) out.push(m[0]);
   return out;
 }
 

@@ -84,3 +84,64 @@ test('units in brackets group under a fraction bar', () => {
   // Intervals are not units.
   assert.ok(layoutChars([...']0 ; 1[']).items.length > 1);
 });
+
+const seeded = (seed) => {
+  const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return { int: (a, b) => a + Math.floor(r() * (b - a + 1)), chance: (p) => r() < p, pick: (a) => a[Math.floor(r() * a.length)], shuffle: (a) => [...a] };
+};
+// A number as the keypad types it, without « e » notation.
+const typedNum = (v) => { const [a, b] = Number(v).toExponential(10).split('e'); return `${String(Number(a)).replace('.', ',')}×10^(${Number(b)})`; };
+
+test('every energy question with data: formulas, isolation, numbers and result are accepted', async () => {
+  const { physProblem, canWrite } = await import('../js/physics/written.js');
+  const rng = seeded(11);
+  let n = 0;
+  for (const sk of Object.keys(GEN)) {
+    for (let lv = 1; lv <= 5; lv++) {
+      for (let k = 0; k < 12; k++) {
+        const it = GEN[sk](lv, rng);
+        if (it.type !== 'answer' || !it.phys) continue;
+        assert.ok(canWrite(it));
+        n += 1;
+        const pb = physProblem(it);
+        it.phys.mode = 'free';
+        const ch = new StepChain(it);
+        const env = { ...pb.data, ...pb.values };
+        const rhs = it.phys.iso.split('=').slice(1).join('=');
+        const numbers = rhs.replace(/Δ?[A-Za-zηρ](?:_[A-Za-z0-9]+)?/gu, (x) => (x in env ? `(${typedNum(env[x])})` : x));
+        for (const l of [...new Set([...it.phys.formulas, it.phys.iso]), numbers, `${it.phys.find} = ${String(it.value).replace('.', ',')} ${it.phys.unit}`]) {
+          const v = ch.submit(l);
+          assert.ok(v.kind === 'ok' || v.kind === 'same', `${it.key} « ${l} » → ${v.kind} ${v.message}`);
+        }
+      }
+    }
+  }
+  assert.ok(n > 400, `${n}`);
+});
+
+test('a chain: the energy of the cooktop, then the time of the bulb', () => {
+  let it;
+  do { it = GEN['ph-elec-energy'](5, { int: (a) => a, chance: () => false, pick: (a) => a[a.length - 1], shuffle: (a) => a }); } while (!it.key.includes('same'));
+  assert.equal(it.value, 120);
+  it.phys.mode = 'guide';
+  const ch = new StepChain(it);
+  for (const l of ['E = P_1 t_1', 't_2 = E/P_2', '[J]/[W] = [W·s]/[W] = s', 'E = 3000 [W]·60 [s]', 'E = 180 000 J', '200000/30 ≈ 7000']) assert.equal(ch.submit(l).kind, 'ok', l);
+  const n = ch.submit('t_2 = 3 [kW]·1 [min]/25 [W]');
+  assert.equal(n.kind, 'ok');
+  assert.equal(Math.round(n.display.value), 120);
+  assert.equal(ch.submit('t_2 = 2 h').kind, 'ok');
+  assert.equal(ch.answerText(), '120');
+  assert.equal(ch.submit('E = 3000 [W]·1 [s]').kind, 'wrong');
+});
+
+test('a question without data: lines that reach the answer are checked, the others stay as draft', () => {
+  let it;
+  let n = 0;
+  do { it = GEN['ph-elec-energy'](3, { int: (a) => (n++ % 3 === 0 ? 1 : a), chance: () => false, pick: (a) => a[0], shuffle: (a) => a }); } while (!it.key.includes('WhJ'));
+  assert.equal(it.phys, undefined);
+  const ch = new StepChain(it);
+  assert.equal(ch.submit('1 Wh = 3600 J').kind, 'draft');
+  assert.equal(ch.submit('200 × 3600').kind, 'ok');
+  assert.equal(ch.submit('E = 720 000 J').kind, 'ok');
+  assert.equal(ch.answerText(), '720000');
+});

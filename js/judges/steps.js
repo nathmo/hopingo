@@ -21,7 +21,7 @@ import { tryParseAlg, evalAt, varsIn, printAlg } from '../math/algebra.js';
 import { judgeEquationLine, solutionSet } from '../math/equations.js';
 import { judgeLine as judgeValueLine } from '../math/judge.js';
 import { tryParse as tryParseNum } from '../math/expr.js';
-import { physProblem, judgePhysLine, newPhysState, nextStep, missingSteps, modeOf, STEPS, STEP_NAME, STEP_ASK } from '../physics/written.js';
+import { physProblem, judgePhysLine, newPhysState, nextStep, missingSteps, modeOf, STEPS, STEP_NAME, STEP_ASK, canWrite } from '../physics/written.js';
 
 const close = (a, b) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
 // « x = 3 ; x = 4 » is « x = 3 ou x = 4 » in a line of solutions.
@@ -33,7 +33,7 @@ const lettersOf = (text) => [...new Set((String(text).match(/[a-zA-Z]/g) || []))
 export function stepSpecOf(item) {
   // A physics question with its data (js/physics/written.js): a written
   // solution in six steps.
-  if (item.type === 'answer' && item.phys) return { kind: 'phys', item, pb: physProblem(item), state: newPhysState(), mode: modeOf(item), start: null };
+  if (canWrite(item)) return { kind: 'phys', item, pb: physProblem(item), state: newPhysState(), mode: modeOf(item), start: null };
   const start = item.start?.math ?? null;
   if (item.type !== 'answer' || start == null) return null;
   const kind = item.start.kind || ({
