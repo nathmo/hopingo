@@ -340,4 +340,8 @@ export default {
   "Ce n'est pas le bon résultat.": "This is not the right result.",
   "Arrondis davantage : un ou deux chiffres significatifs suffisent, pour calculer de tête.": "Round more: one or two significant figures are enough to work it out in your head.",
   "Cette estimation est trop loin : vérifie les puissances de 10 et les unités.": "This estimate is too far off: check the powers of 10 and the units.",
+  "Calcul intermédiaire": "Intermediate step",
+  "{s} vaut bien cela.": "{s} is indeed that.",
+  "Les unités de ce calcul ne sont pas celles de {s}.": "The units of this calculation are not those of {s}.",
+  "Ce n'est pas la valeur de {s} : vérifie les données, en unités SI.": "This is not the value of {s}: check the data, in SI units.",
 };

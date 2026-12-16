@@ -39,7 +39,7 @@ import { mountCode } from './code-input.js';
 import { mountReadtable } from './readtable.js';
 import { mountRecipe } from './recipe.js';
 import { physTabs } from './phys-keys.js';
-import { toAnswerText } from '../physics/written.js';
+import { toAnswerText, canWrite } from '../physics/written.js';
 import { mountConvtable } from './convtable.js';
 import { mountTyping } from './typing-item.js';
 import { mountPyout, mountPyline, mountPyprog, mountShell } from './py-items.js';
@@ -174,7 +174,7 @@ MOUNTS.answer = (item, ctx, body) => {
   const input = new MathInput({
     // The item's keypad, and a « + » tab with what the question uses.
     // A physics question with its data: letters, units, a full keyboard.
-    keysets: item.phys ? physTabs(item) : keysForItem(item),
+    keysets: canWrite(item) ? physTabs(item) : keysForItem(item),
     placeholder: t('Ta réponse'),
     onChange: (v) => ctx.ready(v.length > 0 || !!steps?.chain.lines.length),
     onEnter: () => ctx.submit(),
@@ -215,7 +215,7 @@ MOUNTS.answer = (item, ctx, body) => {
     if (!value) return null;
     // Physics: « m = 35 kg » or « 0,035 t » in the field is read in the
     // unit of the answer.
-    if (item.phys && steps.chain.phys && /[^\d\s,.·×^()\-−]/.test(value)) {
+    if (steps.chain.phys && /[^\d\s,.·×^()\-−]/.test(value)) {
       const a = toAnswerText(steps.chain.phys.pb, value);
       if (!a.text) { input.flash(); return { stayOpen: true, message: a.message }; }
       value = a.text;

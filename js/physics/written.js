@@ -32,8 +32,11 @@ import { readNumber, checkPhys } from './checker.js';
 
 export const STEPS = ['formule', 'isoler', 'unites', 'estimation', 'nombres', 'resultat'];
 export const STEP_NAME = {
-  formule: 'Formule', isoler: 'Isoler', unites: 'Unités', estimation: 'Estimation', nombres: 'Nombres', resultat: 'Résultat', donnees: 'Données',
+  formule: 'Formule', isoler: 'Isoler', unites: 'Unités', estimation: 'Estimation', nombres: 'Nombres', resultat: 'Résultat', donnees: 'Données', inter: 'Calcul intermédiaire',
 };
+
+// The letters a student may use on a question without formulas (loose mode).
+export const COMMON_SYMBOLS = ['E', 'E_p', 'E_c', 'E_u', 'E_f', 'P', 'P_u', 'P_f', 'F', 'd', 'h', 'v', 'm', 'g', 't', 'c', 'ΔT', 'T', 'U', 'I', 'Q', 'L_f', 'ρ', 'V', 'η'];
 // What each step asks, said to the student (guided mode).
 export const STEP_ASK = {
   formule: 'Écris la formule qui relie ce qu\'on cherche à ce qu\'on connaît.',
@@ -46,16 +49,20 @@ export const STEP_ASK = {
 
 // The mode of an item: guided (steps in order, named, hints), named (a
 // checklist in any order), free (lines checked and labelled only).
-export const modeOf = (item) => item.phys?.mode || (item.level <= 2 ? 'guide' : item.level === 3 ? 'named' : 'free');
+export const modeOf = (item) => (!item.phys ? 'free' : null) || item.phys.mode || (item.level <= 2 ? 'guide' : item.level === 3 ? 'named' : 'free');
 
 const close = (a, b, rel = 1e-6) => Math.abs(a - b) <= rel * Math.max(Math.abs(a), Math.abs(b), 1e-300);
-const tidy = (s) => String(s).replace(/−/g, '-').replace(/\bKg\b/g, 'kg').replace(/[*·]/g, '×').trim();
+// « 180 000 J »: thousands may be separated by spaces (also thin ones).
+const tidy = (s) => String(s).replace(/−/g, '-').replace(/\bKg\b/g, 'kg').replace(/[*·]/g, '×').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1').trim();
 
 // ---------- the problem ----------
 
 // What the judge needs, computed once per item.
 export function physProblem(item) {
-  const p = item.phys;
+  // No formulas yet (loose mode): lines are checked only when they reach the
+  // answer; the others stay as draft.
+  if (!item.phys) return looseProblem(item);
+  const p = { ...item.phys, formulas: [].concat(item.phys.formulas) };
   const symbols = [...new Set(p.formulas.flatMap((f) => [...symbolsIn(parse(f, symbolsOfSrc(f)))]))];
   // A letter for a symbol with a subscript (E for E_p, Ep for E_p).
   const alias = {};
@@ -70,14 +77,63 @@ export function physProblem(item) {
   let seed = 7;
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const given = Object.keys(p.data);
-  const sits = situations(formulas, given.filter((s) => symbols.includes(s)), rng, 5).map((env) => withAliases(env, alias));
+  const sits = goodSituations(formulas, symbols, given, rng).map((env) => withAliases(env, alias));
   const dims = withAliases(dimsOf(symbols), alias);
-  const unit = parseUnit(p.unit);
+  const unit = parseU(p.unit);
   const findDim = dims[p.find];
   // The answer in SI.
   const valueSI = item.value * unit.f;
   const allowed = new Set([1, ...p.formulas.flatMap((f) => numbersIn(parse(f, symbols)))]);
-  return { ...p, item, traps: item.physTraps || [], unitShown: item.suffix || p.unit, symbols, alias, all, formulas, sits, dims, unit, findDim, valueSI, allowed, given };
+  // Every value of the problem in SI, the unknown and the intermediate ones
+  // (E in « E = P₁ t₁, then t₂ = E/P₂ »).
+  let values = {};
+  try { values = solveAll(formulas, { ...p.data }); } catch { /* not solvable */ }
+  const intermediates = symbols.filter((x) => !given.includes(x) && x !== p.find && Number.isFinite(values[x]));
+  return { ...p, item, traps: item.physTraps || [], unitShown: item.suffix || p.unit, symbols, alias, all, formulas, sits, dims, unit, findDim, valueSI, allowed, given, values, intermediates };
+}
+
+// Random situations where every formula holds, to test the student's
+// relations. From the data (with any symbol never fixed, like m in
+// m g h = 1/2 m v^2), else from the inputs of the formulas (m_1, T_1, m_2,
+// T_2 rather than solving the mixture for m_2).
+function goodSituations(formulas, symbols, given, rng) {
+  const lhs = new Set(formulas.map((f) => f.node.sides?.[0]).filter((n) => n?.t === 'sym').map((n) => n.s));
+  const starts = [given.filter((x) => symbols.includes(x)), symbols.filter((x) => !lhs.has(x))];
+  for (const base of starts) {
+    const start = [...base];
+    // Symbols the formulas never reach from the start: random too.
+    for (let k = 0; k < symbols.length; k++) {
+      let env = {};
+      try { env = solveAll(formulas, Object.fromEntries(start.map((x, i) => [x, 1.3 + 0.37 * i]))); } catch { break; }
+      const miss = symbols.find((x) => !Number.isFinite(env[x]));
+      if (!miss) break;
+      start.push(miss);
+    }
+    let sits;
+    try { sits = situations(formulas, start, rng, 5); } catch { continue; }
+    const ok = sits.every((env) => symbols.every((x) => Number.isFinite(env[x]))) && formulas.every((f) => holds(f.node, sits));
+    if (ok) return sits;
+  }
+  try { return situations(formulas, given.filter((x) => symbols.includes(x)), rng, 5); } catch { return []; }
+}
+
+function looseProblem(item) {
+  const unit = parseU(item.physUnit);
+  const symbols = COMMON_SYMBOLS;
+  const alias = { Ep: 'E_p', Ec: 'E_c', Eu: 'E_u', Ef: 'E_f', Pu: 'P_u', Pf: 'P_f', Lf: 'L_f' };
+  return {
+    loose: true, find: null, formulas: [], data: {}, unit, unitShown: item.suffix || item.physUnit, item, traps: item.physTraps || [],
+    symbols, alias, all: [...symbols, ...Object.keys(alias)], sits: [], dims: withAliases(dimsOf(symbols), alias), findDim: unit.d,
+    valueSI: item.value * unit.f, allowed: new Set([1]), given: [], values: {}, intermediates: [],
+  };
+}
+
+// A question with a number answer in a unit: it can be written in lines.
+export function canWrite(item) {
+  if (item.type !== 'answer' || item.checker !== 'phys') return false;
+  if (item.phys) return true;
+  if (!item.physUnit) return false;
+  try { parseU(item.physUnit); return true; } catch { return false; }
 }
 
 // The letters of a formula source, for parsing it alone.
@@ -102,9 +158,11 @@ const canon = (pb, s) => pb.alias[s] || s;
 // node, units: n}. Throws on what it cannot read.
 export function readQuantity(text) {
   const units = [];
-  const src = tidy(text).replace(/\[([^\]]*)\]/g, (_, u) => {
+  // A number and its unit are one quantity: « …/25 [W] » divides by 25 W.
+  const src = tidy(text).replace(/(\d[\d.,]*(?:\s?×\s?10\^\(?-?\d+\)?)?)?\s*\[([^\]]*)\]/g, (_, n, u) => {
     units.push(unitOrThrow(u));
-    return ` Ʉ_${units.length - 1} `;
+    const k = `Ʉ_${units.length - 1}`;
+    return n ? ` (${n} ${k}) ` : ` ${k} `;
   });
   const names = units.map((_, i) => `Ʉ_${i}`);
   const node = parse(src, names);
@@ -114,13 +172,24 @@ export function readQuantity(text) {
   return { v: evaluate(node, env), d: units.length ? dimension(node, dims) : null, node, units: units.length };
 }
 
+// Units, with « % » (a rate, η) as a hundredth.
+export function parseU(u) {
+  if (String(u).trim() === '%') return { f: 0.01, d: [0, 0, 0, 0, 0, 0, 0] };
+  return parseUnit(u);
+}
+
 function unitOrThrow(u) {
+  if (String(u).trim() === '%') return parseU('%');
   const s = tidy(u).replace(/\[/g, '(').replace(/\]/g, ')');
-  try { return parseUnit(s, { prefixes: false }); } catch { return parseUnit(s); }
+  // One word (mA, kJ, ms): a prefix first. Several (m/s^2·kg): no prefix
+  // first, so that « m·s » stays metres times seconds.
+  const order = /^[\p{L}°]+$/u.test(s.trim()) ? [{}, { prefixes: false }] : [{ prefixes: false }, {}];
+  try { return parseUnit(s, order[0]); } catch { return parseUnit(s, order[1]); }
 }
 
 // « 35 kg », « 35 [kg] », « 1,8·10^5 J », « 35 » → {n: readNumber, u} or null.
 export function readValueUnit(text) {
+  // « 180 000 J »: thousands may be separated by spaces.
   const s = tidy(text).replace(/\s+/g, ' ');
   const m = s.match(/^(-?\d[\d.,]*(?:\s?×\s?10\^\(?-?\d+\)?)?)\s*(.*)$/);
   if (!m) return null;
@@ -182,6 +251,7 @@ export function kindOf(pb, text) {
 export function judgePhysLine(pb, state, text) {
   const kind = kindOf(pb, text);
   const s = tidy(text);
+  if (pb.loose) return judgeLoose(pb, state, s, kind);
   switch (kind) {
     case 'lettres': return judgeLetters(pb, state, s);
     case 'unites': return judgeUnits(pb, state, s);
@@ -195,6 +265,21 @@ export function judgePhysLine(pb, state, text) {
       return { kind: 'parse', message: unknown ? t('Je ne connais pas « {w} » ici. Les lettres du problème : {list}. Les unités vont entre crochets : [kg].', { w: unknown, list: pb.symbols.map(symText).join(', ') }) : t('Je n\'arrive pas à lire cette ligne.') };
     }
   }
+}
+
+// Without formulas: a line that reaches the answer is checked (numbers,
+// estimate, result); any other line is kept as draft, unchecked.
+function judgeLoose(pb, state, s, kind) {
+  const draft = { kind: 'draft' };
+  let v = null;
+  if (kind === 'estimation') v = judgeEstimate(pb, state, s);
+  else if (kind === 'nombres') v = judgeNumbers(pb, state, s);
+  else if (kind === 'chiffres') v = judgeDigits(pb, state, s);
+  else if (kind === 'resultat' || kind === 'donnees') {
+    const a = toAnswerText(pb, s);
+    if (a.text && checkPhys({ ...pb.item, physTraps: pb.traps }, a.text).kind === 'done') { state.answer = a.text; return { kind: 'ok', step: 'resultat', answer: a.text }; }
+  }
+  return v && v.kind === 'ok' ? v : draft;
 }
 
 function judgeLetters(pb, state, s) {
@@ -213,7 +298,7 @@ function judgeLetters(pb, state, s) {
     return { kind: 'wrong', step: isoFind ? 'isoler' : 'formule', rule: isoFind ? trapOf(pb, isoFind.expr) : null, message: isoFind ? t('Cette égalité n\'est pas vraie : une opération n\'a pas été faite des deux côtés.') : t('Cette formule n\'est pas juste pour ce problème.') };
   }
   if (isoFind) {
-    const left = [...symbolsIn(isoFind.expr)].map((x) => canon(pb, x)).filter((x) => !pb.given.includes(x));
+    const left = [...symbolsIn(isoFind.expr)].map((x) => canon(pb, x)).filter((x) => !pb.given.includes(x) && !pb.intermediates.includes(x));
     if (!left.length) {
       state.iso = isoFind.expr;
       // The formula itself already isolated (E_p = m g h): both steps.
@@ -260,6 +345,19 @@ function judgeUnits(pb, state, s) {
   return { kind: 'ok', step: 'unites', note: t('Les unités collent : on trouve bien des {u}. ✓', { u: formatDim(want) }) };
 }
 
+// A value of the problem with g = 9,81 (or 9,8) instead of 10 N/kg.
+function altValuesOf(pb, sym) {
+  if (!('g' in pb.data) || pb.data.g !== 10) return [];
+  const out = [];
+  for (const g of [9.81, 9.8]) {
+    try {
+      const env = solveAll(pb.formulas, { ...pb.data, g });
+      if (Number.isFinite(env[sym])) out.push(env[sym]);
+    } catch { /* none */ }
+  }
+  return out;
+}
+
 // The value the problem gives with g = 9,81 (or 9,8) instead of 10 N/kg.
 function altValues(pb) {
   if (!('g' in pb.data) || pb.data.g !== 10) return [];
@@ -304,13 +402,28 @@ export function autoCompute(pb, state) {
   };
 }
 
+// « E = 1500 [W] · 240 [s] »: an intermediate value of a chain, checked
+// against its own value.
+function leadOf(pb, sides) {
+  if (sides.length < 2 || !pb.all.includes(sides[0])) return null;
+  return canon(pb, sides.shift());
+}
+function judgeInter(pb, state, sym, q) {
+  if (q.d && pb.dims[sym] && !dimEq(q.d, pb.dims[sym])) return { kind: 'wrong', step: 'inter', message: t('Les unités de ce calcul ne sont pas celles de {s}.', { s: symText(sym) }) };
+  const want = pb.values[sym];
+  const alt = altValuesOf(pb, sym);
+  if (!close(q.v, want, 5e-3) && !alt.some((x) => close(q.v, x, 5e-3))) return { kind: 'wrong', step: 'inter', message: t('Ce n\'est pas la valeur de {s} : vérifie les données, en unités SI.', { s: symText(sym) }) };
+  return { kind: 'ok', step: 'inter', note: t('{s} vaut bien cela.', { s: symText(sym) }) };
+}
+
 function judgeNumbers(pb, state, s) {
   const sides = s.split('=').map((x) => x.trim()).filter(Boolean);
-  if (sides.length > 1 && pb.all.includes(sides[0])) sides.shift();
+  const lead = leadOf(pb, sides);
   let qs;
   try { qs = sides.map(readQuantity); } catch {
     return { kind: 'parse', message: t('Je n\'arrive pas à lire ce calcul. Écris les nombres et leurs unités entre crochets : 4200 [J]/(10 [N/kg] · 12 [m]).') };
   }
+  if (lead && pb.intermediates.includes(lead)) return judgeInter(pb, state, lead, qs[qs.length - 1]);
   // Every side of the line must agree with the first.
   for (let i = 1; i < qs.length; i++) {
     const simple = readValueUnit(sides[i]);
@@ -323,9 +436,10 @@ function judgeNumbers(pb, state, s) {
 // A line of numbers alone, no unit, no ≈: the calculation, or an estimate.
 function judgeDigits(pb, state, s) {
   const sides = s.split('=').map((x) => x.trim()).filter(Boolean);
-  if (sides.length > 1 && pb.all.includes(sides[0])) sides.shift();
+  const lead = leadOf(pb, sides);
   let qs;
   try { qs = sides.map(readQuantity); } catch { return { kind: 'parse', message: t('Je n\'arrive pas à lire cette ligne.') }; }
+  if (lead && pb.intermediates.includes(lead)) return judgeInter(pb, state, lead, qs[qs.length - 1]);
   const v = qs[0].v;
   const exact = close(v, pb.valueSI, 5e-3) || altValues(pb).some((x) => close(v, x, 5e-3));
   if (!exact && maxSig(qs[0].node) <= 2 && v > 0 && Math.max(v / pb.valueSI, pb.valueSI / v) <= 3) {
@@ -380,6 +494,14 @@ function judgeResult(pb, state, s) {
 function judgeData(pb, state, s) {
   const sides = s.split('=').map((x) => x.trim());
   const sym = canon(pb, sides[0]);
+  if (pb.intermediates.includes(sym)) {
+    for (const x of sides.slice(1)) {
+      const r = readValueUnit(x);
+      const v = judgeInter(pb, state, sym, { v: r.n.v * (r.u ? r.u.f : 1), d: r.u ? r.u.d : null });
+      if (v.kind !== 'ok') return v;
+    }
+    return { kind: 'ok', step: 'inter', note: t('{s} vaut bien cela.', { s: symText(sym) }) };
+  }
   if (!(sym in pb.data)) return { kind: 'wrong', step: 'donnees', message: t('{s} n\'est pas donnée dans l\'énoncé.', { s: symText(sym) }) };
   const want = pb.data[sym];
   const dim = pb.dims[sym];

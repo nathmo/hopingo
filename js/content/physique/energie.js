@@ -49,8 +49,9 @@ const KEYS = ['1', '2', '3', '×', 'frac', 'back', '4', '5', '6', '+', '-', '^',
 // A numeric answer, checked the physicist's way (js/physics/checker.js).
 // traps: [[value in the answer unit, rule id]].
 // phys: the data of a written solution in six steps (js/physics/written.js):
-// P(find, formula, data in SI, isolated formula).
-const P = (find, src, data, iso = null) => ({ find, formulas: [src], data, iso: iso || src });
+// WS(find, formula, data in SI, isolated formula).
+// src: one formula, or several for a chain (E = m g h, then P = E/t).
+const WS = (find, src, data, iso = null) => ({ find, formulas: [].concat(src), data, iso: iso || [].concat(src).at(-1) });
 
 function answer(skill, level, prompt, value, unit, { traps = [], solution = [], key, sec, phys } = {}) {
   let expected = typed(value, sigOf(value) <= 4 ? 4 : 3);
@@ -63,6 +64,9 @@ function answer(skill, level, prompt, value, unit, { traps = [], solution = [], 
     form: 'any', traps: [], keys: KEYS, suffix: unitText(unit), figure: null, baits: [],
     solution, expectedSec: sec ?? (level <= 2 ? 45 : level <= 4 ? 70 : 100),
     key: `${skill}:${key}`,
+    // The unit, for written lines (js/physics/written.js), and the data of
+    // a written solution in six steps when there is one.
+    physUnit: unit,
     ...(phys ? { phys: { ...phys, unit } } : {}),
   };
   for (const [v, rule] of traps) {
@@ -109,7 +113,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[m * h, 'ph_ep_forget_g']],
       solution: [first('E_p = m g h'), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
       key: `${i}:${m}:${h}`,
-      phys: P('E_p', 'E_p = m g h', { m, g: G, h }),
+      phys: WS('E_p', 'E_p = m g h', { m, g: G, h }),
     });
   }
   if (level === 3) {
@@ -121,7 +125,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[E / h, 'ph_ep_forget_g'], [(G * h) / E, 'ph_iso_flip'], [E * G * h, 'iso_wrong_inverse']],
         solution: [first('E_p = m g h'), iso('m = E_p/(g h)'), L(`${F('m')} = ${fr(Q(E, 'J'), `10 N/kg · ${Q(h, 'm')}`)}`), res('m', m, 'kg')],
         key: `m:${E}:${h}`,
-        phys: P('m', 'E_p = m g h', { E_p: E, g: G, h }, 'm = E_p/(g h)'),
+        phys: WS('m', 'E_p = m g h', { E_p: E, g: G, h }, 'm = E_p/(g h)'),
       });
     }
     const m = pg(rng, 100, 800, 50);
@@ -131,7 +135,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[E / m, 'ph_ep_forget_g'], [(m * G) / E, 'ph_iso_flip'], [E * m * G, 'iso_wrong_inverse']],
       solution: [first('E_p = m g h'), iso('h = E_p/(m g)'), L(`${F('h')} = ${fr(Q(E, 'J'), `${Q(m, 'kg')} · 10 N/kg`)}`), res('h', h, 'm')],
       key: `h:${E}:${m}`,
-      phys: P('h', 'E_p = m g h', { E_p: E, m, g: G }, 'h = E_p/(m g)'),
+      phys: WS('h', 'E_p = m g h', { E_p: E, m, g: G }, 'h = E_p/(m g)'),
     });
   }
   if (level === 4) {
@@ -145,7 +149,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[mg * G * h, 'ph_gram_as_kg'], [m * h, 'ph_ep_forget_g']],
         solution: [first('E_p = m g h'), si(`${F('m')} = ${Q(mg, 'g')} = ${Q(m, 'kg')}`), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
         key: `g:${mg}:${h}`,
-        phys: P('E_p', 'E_p = m g h', { m, g: G, h }),
+        phys: WS('E_p', 'E_p = m g h', { m, g: G, h }),
       });
     }
     if (v === 1) {
@@ -157,7 +161,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[m * G * hc, 'ph_not_si'], [m * h, 'ph_ep_forget_g']],
         solution: [first('E_p = m g h'), si(`${F('h')} = ${Q(hc, 'cm')} = ${Q(h, 'm')}`), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
         key: `cm:${m}:${hc}`,
-        phys: P('E_p', 'E_p = m g h', { m, g: G, h }),
+        phys: WS('E_p', 'E_p = m g h', { m, g: G, h }),
       });
     }
     if (v === 2) {
@@ -168,7 +172,7 @@ GEN['ph-ep'] = (level, rng) => {
         traps: [[(mt * G * h) / 1000, 'ph_not_si'], [mt * h, 'ph_ep_forget_g']],
         solution: [first('E_p = m g h'), si(`${F('m')} = ${Q(mt, 't')} = ${Q(mt * 1000, 'kg')}`), L(`${F('E_p')} = ${Q(mt * 1000, 'kg')} · 10 N/kg · ${Q(h, 'm')} = ${Q(EkJ * 1000, 'J')}`), res('E_p', EkJ, 'kJ')],
         key: `t:${mt}:${h}`,
-        phys: P('E_p', 'E_p = m g h', { m: fix(mt * 1000), g: G, h }),
+        phys: WS('E_p', 'E_p = m g h', { m: fix(mt * 1000), g: G, h }),
       });
     }
     const m = pg(rng, 20, 50, 5);
@@ -178,7 +182,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[EkJ / (G * h), 'ph_not_si'], [(EkJ * 1000) / h, 'ph_ep_forget_g']],
       solution: [first('E_p = m g h'), iso('m = E_p/(g h)'), si(`${F('E_p')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')}`), L(`${F('m')} = ${fr(Q(EkJ * 1000, 'J'), `10 N/kg · ${Q(h, 'm')}`)}`), res('m', m, 'kg')],
       key: `kJ:${EkJ}:${h}`,
-      phys: P('m', 'E_p = m g h', { E_p: fix(EkJ * 1000), g: G, h }, 'm = E_p/(g h)'),
+      phys: WS('m', 'E_p = m g h', { E_p: fix(EkJ * 1000), g: G, h }, 'm = E_p/(g h)'),
     });
   }
   // Level 5.
@@ -192,7 +196,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[(m * G * zb) / 1000, 'ph_height_altitude'], [(m * dh) / 1000, 'ph_ep_forget_g']],
       solution: [L(`${F('h')} = ${Q(zb, 'm')} − ${Q(za, 'm')} = ${Q(dh, 'm')}`, t('La hauteur dont elle monte : arrivée moins départ.')), first('E_p = m g h'), L(`${F('E_p')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(dh, 'm')} = ${Q(m * G * dh, 'J')}`), res('E_p', EkJ, 'kJ')],
       key: `alt:${a}:${m}`,
-      phys: P('E_p', 'E_p = m g h', { m, g: G, h: dh }),
+      phys: WS('E_p', 'E_p = m g h', { m, g: G, h: dh }),
     });
   }
   if (v === 1) {
@@ -204,7 +208,7 @@ GEN['ph-ep'] = (level, rng) => {
       traps: [[n * m * h, 'ph_ep_forget_g']],
       solution: [L(`${F('m')} = ${n} · ${Q(m, 'kg')} = ${Q(n * m, 'kg')}`, t('La masse totale des sacs.')), first('E_p = m g h'), L(`${F('E_p')} = ${Q(n * m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_p', E, 'J')],
       key: `n:${n}:${m}:${h}`,
-      phys: P('E_p', 'E_p = m g h', { m: n * m, g: G, h }),
+      phys: WS('E_p', 'E_p = m g h', { m: n * m, g: G, h }),
     });
   }
   if (v === 2) {
@@ -257,7 +261,7 @@ GEN['ph-ec'] = (level, rng) => {
       traps: [[m * v * v, 'ph_ec_forget_half'], [0.5 * m * v, 'ph_ec_forget_square'], [m * v, 'ph_ec_forget_square']],
       solution: [first('E_c = 1/2 m v^2'), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(v, 'm/s')})²`), res('E_c', E, 'J')],
       key: `${level}:${i}:${m}:${v}`,
-      phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
+      phys: WS('E_c', 'E_c = 1/2 m v^2', { m, v }),
     });
   }
   if (level === 3) {
@@ -272,7 +276,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[(2 * E) / m, 'ph_forget_sqrt'], [Math.sqrt(E / m), 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), iso('v = √((2 E_c)/m)'), L(`${F('v')} = √(2 · ${Q(E, 'J')} / ${Q(m, 'kg')})`), res('v', v, 'm/s')],
         key: `v:${pomme}:${m}:${E}`,
-        phys: P('v', 'E_c = 1/2 m v^2', { E_c: E, m }, 'v = √((2 E_c)/m)'),
+        phys: WS('v', 'E_c = 1/2 m v^2', { E_c: E, m }, 'v = √((2 E_c)/m)'),
       });
     }
     const m = pg(rng, 5, 40, 1);
@@ -282,7 +286,7 @@ GEN['ph-ec'] = (level, rng) => {
       traps: [[E / (v * v), 'ph_ec_forget_half'], [(2 * E) / v, 'ph_ec_forget_square']],
       solution: [first('E_c = 1/2 m v^2'), iso('m = (2 E_c)/v^2'), L(`${F('m')} = ${fr(`2 · ${Q(E, 'J')}`, `(${Q(v, 'm/s')})²`)}`), res('m', m, 'kg')],
       key: `m:${v}:${E}`,
-      phys: P('m', 'E_c = 1/2 m v^2', { E_c: E, v }, 'm = (2 E_c)/v^2'),
+      phys: WS('m', 'E_c = 1/2 m v^2', { E_c: E, v }, 'm = (2 E_c)/v^2'),
     });
   }
   if (level === 4) {
@@ -296,7 +300,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[(0.5 * m * vk * vk) / 1000, 'ph_kmh_not_converted'], [(0.5 * m * (vk * 3.6) ** 2) / 1000, 'speed_factor_wrong_way'], [(m * v * v) / 1000, 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), si(`${F('v')} = ${Q(vk, 'km/h')} = ${num(vk)} : 3,6 = ${Q(fix(v), 'm/s')}`), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(fix(v), 'm/s')})² = ${Q(EkJ * 1000, 'J')}`), res('E_c', EkJ, 'kJ')],
         key: `car:${m}:${vk}`,
-        phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
+        phys: WS('E_c', 'E_c = 1/2 m v^2', { m, v }),
       });
     }
     if (w === 1) {
@@ -308,7 +312,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[0.5 * mg * v * v, 'ph_gram_as_kg'], [m * v * v, 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), si(`${F('m')} = ${Q(mg, 'g')} = ${Q(m, 'kg')}`), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(v, 'm/s')})²`), res('E_c', E, 'J')],
         key: `tennis:${mg}:${v}`,
-        phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
+        phys: WS('E_c', 'E_c = 1/2 m v^2', { m, v }),
       });
     }
     if (w === 2) {
@@ -320,7 +324,7 @@ GEN['ph-ec'] = (level, rng) => {
         traps: [[0.5 * m * vk * vk, 'ph_kmh_not_converted'], [0.5 * m * (vk * 3.6) ** 2, 'speed_factor_wrong_way'], [m * v * v, 'ph_ec_forget_half']],
         solution: [first('E_c = 1/2 m v^2'), si(`${F('v')} = ${Q(vk, 'km/h')} = ${num(vk)} : 3,6 = ${Q(v, 'm/s')}`), L(`${F('E_c')} = ½ · ${Q(m, 'kg')} · (${Q(v, 'm/s')})²`), res('E_c', E, 'J')],
         key: `cargo:${m}:${vk}`,
-        phys: P('E_c', 'E_c = 1/2 m v^2', { m, v }),
+        phys: WS('E_c', 'E_c = 1/2 m v^2', { m, v }),
       });
     }
     const m = pg(rng, 60, 90, 5);
@@ -331,7 +335,7 @@ GEN['ph-ec'] = (level, rng) => {
       traps: [[v, 'ph_kmh_not_converted'], [v / 3.6, 'speed_factor_wrong_way'], [Math.sqrt((2 * EkJ) / m) * 3.6, 'ph_not_si'], [((2 * EkJ * 1000) / m) * 3.6, 'ph_forget_sqrt']],
       solution: [first('E_c = 1/2 m v^2'), iso('v = √((2 E_c)/m)'), si(`${F('E_c')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')}`), L(`${F('v')} = √(2 · ${Q(EkJ * 1000, 'J')} / ${Q(m, 'kg')}) = ${Q(v, 'm/s')}`), res('v', vk, 'km/h', t('De m/s en km/h : × 3,6.'))],
       key: `ski:${m}:${v}`,
-      phys: P('v', 'E_c = 1/2 m v^2', { E_c: fix(EkJ * 1000), m }, 'v = √((2 E_c)/m)'),
+      phys: WS('v', 'E_c = 1/2 m v^2', { E_c: fix(EkJ * 1000), m }, 'v = √((2 E_c)/m)'),
     });
   }
   // Level 5.
@@ -391,7 +395,7 @@ GEN['ph-work'] = (level, rng) => {
       traps: [[Fv / d, 'iso_wrong_inverse']],
       solution: [first('E = F d'), L(`${F('E')} = ${Q(Fv, 'N')} · ${Q(d, 'm')}`), res('E', E, 'J', t('Des N·m, c\'est-à-dire des joules.'))],
       key: `${i}:${Fv}:${d}`,
-      phys: P('E', 'E = F d', { F: Fv, d }),
+      phys: WS('E', 'E = F d', { F: Fv, d }),
     });
   }
   if (level === 3) {
@@ -403,7 +407,7 @@ GEN['ph-work'] = (level, rng) => {
         traps: [[d / E, 'ph_iso_flip'], [E * d, 'iso_wrong_inverse']],
         solution: [first('E = F d'), iso('F = E/d'), L(`${F('F')} = ${fr(Q(E, 'J'), Q(d, 'm'))}`), res('F', Fv, 'N')],
         key: `F:${E}:${d}`,
-        phys: P('F', 'E = F d', { E, d }, 'F = E/d'),
+        phys: WS('F', 'E = F d', { E, d }, 'F = E/d'),
       });
     }
     const Fv = pg(rng, 800, 3000, 100);
@@ -413,7 +417,7 @@ GEN['ph-work'] = (level, rng) => {
       traps: [[Fv / E, 'ph_iso_flip'], [E * Fv, 'iso_wrong_inverse']],
       solution: [first('E = F d'), iso('d = E/F'), L(`${F('d')} = ${fr(Q(E, 'J'), Q(Fv, 'N'))}`), res('d', d, 'm')],
       key: `d:${E}:${Fv}`,
-      phys: P('d', 'E = F d', { E, F: Fv }, 'd = E/F'),
+      phys: WS('d', 'E = F d', { E, F: Fv }, 'd = E/F'),
     });
   }
   if (level === 4) {
@@ -426,7 +430,7 @@ GEN['ph-work'] = (level, rng) => {
         traps: [[Fv * dk, 'ph_not_si']],
         solution: [first('E = F d'), si(`${F('d')} = ${Q(dk, 'km')} = ${Q(dk * 1000, 'm')}`), L(`${F('E')} = ${Q(Fv, 'N')} · ${Q(dk * 1000, 'm')}`), res('E', E, 'J')],
         key: `km:${Fv}:${dk}`,
-        phys: P('E', 'E = F d', { F: Fv, d: fix(dk * 1000) }),
+        phys: WS('E', 'E = F d', { F: Fv, d: fix(dk * 1000) }),
       });
     }
     if (w === 1) {
@@ -437,7 +441,7 @@ GEN['ph-work'] = (level, rng) => {
         traps: [[EkJ / d, 'ph_not_si'], [d / (EkJ * 1000), 'ph_iso_flip']],
         solution: [first('E = F d'), iso('F = E/d'), si(`${F('E')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')}`), L(`${F('F')} = ${fr(Q(EkJ * 1000, 'J'), Q(d, 'm'))}`), res('F', Fv, 'N')],
         key: `kJ:${d}:${EkJ}`,
-        phys: P('F', 'E = F d', { E: fix(EkJ * 1000), d }, 'F = E/d'),
+        phys: WS('F', 'E = F d', { E: fix(EkJ * 1000), d }, 'F = E/d'),
       });
     }
     const Fv = pg(rng, 100, 250, 10);
@@ -447,7 +451,7 @@ GEN['ph-work'] = (level, rng) => {
       traps: [[Fv * dc, 'ph_not_si']],
       solution: [first('E = F d'), si(`${F('d')} = ${Q(dc, 'cm')} = ${Q(dc / 100, 'm')}`), L(`${F('E')} = ${Q(Fv, 'N')} · ${Q(dc / 100, 'm')}`), res('E', E, 'J')],
       key: `cm:${Fv}:${dc}`,
-      phys: P('E', 'E = F d', { F: Fv, d: fix(dc / 100) }),
+      phys: WS('E', 'E = F d', { F: Fv, d: fix(dc / 100) }),
     });
   }
   // Level 5.
@@ -499,6 +503,7 @@ GEN['ph-power'] = (level, rng) => {
       traps: [[E * tt, 'ph_power_times'], [tt / E, 'ph_iso_flip']],
       solution: [first('P = E/t'), L(`${F('P')} = ${fr(Q(E, 'J'), Q(tt, 's'))}`), res('P', P, 'W', t('Des joules par seconde : des watts.'))],
       key: `${level}:${i}:${E}:${tt}`,
+      phys: WS('P', 'P = E/t', { E, t: tt }),
     });
   }
   if (level === 2) {
@@ -510,6 +515,7 @@ GEN['ph-power'] = (level, rng) => {
         traps: [[Fv / v, 'iso_wrong_inverse']],
         solution: [first('P = F v'), L(`${F('P')} = ${Q(Fv, 'N')} · ${Q(v, 'm/s')}`), res('P', P, 'W')],
         key: `bike:${Fv}:${v}`,
+        phys: WS('P', 'P = F v', { F: Fv, v }),
       });
     }
     const Fv = pg(rng, 2000, 6000, 500);
@@ -519,6 +525,7 @@ GEN['ph-power'] = (level, rng) => {
       traps: [[Fv / v, 'iso_wrong_inverse']],
       solution: [first('P = F v'), L(`${F('P')} = ${Q(Fv, 'N')} · ${Q(v, 'm/s')}`), res('P', P, 'W')],
       key: `tractor:${Fv}:${v}`,
+      phys: WS('P', 'P = F v', { F: Fv, v }),
     });
   }
   if (level === 3) {
@@ -530,6 +537,7 @@ GEN['ph-power'] = (level, rng) => {
         traps: [[P / tt, 'iso_wrong_inverse'], [tt / P, 'ph_iso_flip']],
         solution: [first('P = E/t'), iso('E = P t'), L(`${F('E')} = ${Q(P, 'W')} · ${Q(tt, 's')}`), res('E', E, 'J')],
         key: `E:${P}:${tt}`,
+        phys: WS('E', 'P = E/t', { P, t: tt }, 'E = P t'),
       });
     }
     const P = pg(rng, 500, 4000, 250);
@@ -539,6 +547,7 @@ GEN['ph-power'] = (level, rng) => {
       traps: [[E * P, 'ph_power_times'], [P / E, 'ph_iso_flip']],
       solution: [first('P = E/t'), iso('t = E/P'), L(`${F('t')} = ${fr(Q(E, 'J'), Q(P, 'W'))}`), res('t', tt, 's')],
       key: `t:${P}:${E}`,
+      phys: WS('t', 'P = E/t', { P, E }, 't = E/P'),
     });
   }
   if (level === 4) {
@@ -551,6 +560,7 @@ GEN['ph-power'] = (level, rng) => {
         traps: [[(EkJ * 1000) / tm, 'ph_not_si'], [EkJ / (tm * 60), 'ph_not_si'], [EkJ * 1000 * tm * 60, 'ph_power_times']],
         solution: [first('P = E/t'), si(`${F('E')} = ${Q(EkJ, 'kJ')} = ${Q(EkJ * 1000, 'J')} · ${F('t')} = ${Q(tm, 'min')} = ${Q(tm * 60, 's')}`), L(`${F('P')} = ${fr(Q(EkJ * 1000, 'J'), Q(tm * 60, 's'))}`), res('P', P, 'W')],
         key: `kJmin:${EkJ}:${tm}`,
+        phys: WS('P', 'P = E/t', { E: fix(EkJ * 1000), t: tm * 60 }),
       });
     }
     if (w === 1) {
@@ -561,6 +571,7 @@ GEN['ph-power'] = (level, rng) => {
         traps: [[EMJ / PkW, 'ph_not_si'], [(EMJ * 1e6 * PkW * 1000) / 60, 'ph_power_times']],
         solution: [first('P = E/t'), iso('t = E/P'), si(`${F('E')} = ${Q(EMJ, 'MJ')} = ${Q(EMJ * 1e6, 'J')} · ${F('P')} = ${Q(PkW, 'kW')} = ${Q(PkW * 1000, 'W')}`), L(`${F('t')} = ${fr(Q(EMJ * 1e6, 'J'), Q(PkW * 1000, 'W'))} = ${Q(tmin * 60, 's')}`), res('t', tmin, 'min')],
         key: `MJ:${PkW}:${EMJ}`,
+        phys: WS('t', 'P = E/t', { E: fix(EMJ * 1e6), P: fix(PkW * 1000) }, 't = E/P'),
       });
     }
     if (w === 2) {
@@ -572,6 +583,7 @@ GEN['ph-power'] = (level, rng) => {
         traps: [[(EMJ * 1e6) / ((1 + mm / 100) * 3600), 'ph_minutes_decimal'], [(EMJ * 1e6) / (1 + mm / 60), 'ph_not_si'], [EMJ / tt, 'ph_not_si']],
         solution: [first('P = E/t'), si(`${F('t')} = 1 h ${mm} min = ${Q(tt, 's')} · ${F('E')} = ${Q(EMJ * 1e6, 'J')}`), L(`${F('P')} = ${fr(Q(EMJ * 1e6, 'J'), Q(tt, 's'))}`), res('P', P, 'W')],
         key: `pump:${mm}:${EMJ}`,
+        phys: WS('P', 'P = E/t', { E: fix(EMJ * 1e6), t: tt }),
       });
     }
     const vk = rng.pick([18, 21.6, 25.2]);
@@ -582,6 +594,7 @@ GEN['ph-power'] = (level, rng) => {
       traps: [[Fv * vk, 'ph_kmh_not_converted'], [Fv * vk * 3.6, 'speed_factor_wrong_way']],
       solution: [first('P = F v'), si(`${F('v')} = ${Q(vk, 'km/h')} = ${Q(v, 'm/s')}`), L(`${F('P')} = ${Q(Fv, 'N')} · ${Q(v, 'm/s')}`), res('P', P, 'W')],
       key: `ebike:${vk}:${Fv}`,
+      phys: WS('P', 'P = F v', { F: Fv, v }),
     });
   }
   // Level 5.
@@ -595,6 +608,7 @@ GEN['ph-power'] = (level, rng) => {
       traps: [[(m * h) / tt, 'ph_ep_forget_g'], [m * G * h * tt, 'ph_power_times']],
       solution: [first('E = m g h'), L(`${F('E')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')} = ${Q(m * G * h, 'J')}`), first('P = E/t'), L(`${F('P')} = ${fr(Q(m * G * h, 'J'), Q(tt, 's'))}`), res('P', P, 'W')],
       key: `winch:${m}:${h}:${tt}`,
+      phys: WS('P', ['E = m g h', 'P = E/t'], { m, g: G, h, t: tt }),
     });
   }
   if (w === 1) {
@@ -606,6 +620,7 @@ GEN['ph-power'] = (level, rng) => {
       traps: [[(m * h) / tt / 1000, 'ph_ep_forget_g'], [(m * G * h * tt) / 1000, 'ph_power_times']],
       solution: [first('E = m g h'), L(`${F('E')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')} = ${Q(m * G * h, 'J')}`), first('P = E/t'), L(`${F('P')} = ${fr(Q(m * G * h, 'J'), Q(tt, 's'))} = ${Q(fix(PkW * 1000), 'W')}`), res('P', PkW, 'kW')],
       key: `lift:${m}:${h}:${tt}`,
+      phys: WS('P', ['E = m g h', 'P = E/t'], { m, g: G, h, t: tt }),
     });
   }
   const m = pg(rng, 100, 250, 50);
@@ -653,6 +668,7 @@ GEN['ph-elec-power'] = (level, rng) => {
       traps: [[U / I, 'ph_elec_divide'], [I / U, 'ph_elec_divide']],
       solution: [first('P = U I'), L(`${F('P')} = ${Q(U, 'V')} · ${Q(I, 'A')}`), res('P', P, 'W')],
       key: `${level}:${i}:${U}:${I}`,
+      phys: WS('P', 'P = U I', { U, I }),
     });
   }
   if (level === 3) {
@@ -663,6 +679,7 @@ GEN['ph-elec-power'] = (level, rng) => {
         traps: [[P * 230, 'iso_wrong_inverse'], [230 / P, 'ph_iso_flip']],
         solution: [first('P = U I'), iso('I = P/U'), L(`${F('I')} = ${fr(Q(P, 'W'), Q(230, 'V'))}`), res('I', I, 'A')],
         key: `I:${P}`,
+        phys: WS('I', 'P = U I', { P, U: 230 }, 'I = P/U'),
       });
     }
     const I = pg(rng, 2, 15, 0.5);
@@ -672,6 +689,7 @@ GEN['ph-elec-power'] = (level, rng) => {
       traps: [[P * I, 'iso_wrong_inverse'], [I / P, 'ph_iso_flip']],
       solution: [first('P = U I'), iso('U = P/I'), L(`${F('U')} = ${fr(Q(P, 'W'), Q(I, 'A'))}`), res('U', U, 'V')],
       key: `U:${P}:${I}`,
+      phys: WS('U', 'P = U I', { P, I }, 'U = P/I'),
     });
   }
   if (level === 4) {
@@ -684,6 +702,7 @@ GEN['ph-elec-power'] = (level, rng) => {
         traps: [[U * ImA, 'ph_not_si'], [U / (ImA / 1000), 'ph_elec_divide']],
         solution: [first('P = U I'), si(`${F('I')} = ${Q(ImA, 'mA')} = ${Q(ImA / 1000, 'A')}`), L(`${F('P')} = ${Q(U, 'V')} · ${Q(ImA / 1000, 'A')}`), res('P', P, 'W')],
         key: `mA:${ImA}:${U}`,
+        phys: WS('P', 'P = U I', { U, I: fix(ImA / 1000) }),
       });
     }
     if (w === 1) {
@@ -693,6 +712,7 @@ GEN['ph-elec-power'] = (level, rng) => {
         traps: [[PkW / 230, 'ph_not_si'], [230 / (PkW * 1000), 'ph_iso_flip']],
         solution: [first('P = U I'), iso('I = P/U'), si(`${F('P')} = ${Q(PkW, 'kW')} = ${Q(PkW * 1000, 'W')}`), L(`${F('I')} = ${fr(Q(PkW * 1000, 'W'), Q(230, 'V'))}`), res('I', I, 'A')],
         key: `kW:${PkW}`,
+        phys: WS('I', 'P = U I', { P: fix(PkW * 1000), U: 230 }, 'I = P/U'),
       });
     }
     const P = pg(rng, 4, 12, 1);
@@ -701,6 +721,7 @@ GEN['ph-elec-power'] = (level, rng) => {
       traps: [[P / 230, 'ph_not_si'], [(230 / P) * 1000, 'ph_iso_flip']],
       solution: [first('P = U I'), iso('I = P/U'), L(`${F('I')} = ${fr(Q(P, 'W'), Q(230, 'V'))} ${R(P / 230, 'A')}`), L(`${F('I')} ${R(ImA, 'mA')}`, t('1 A = 1000 mA.'))],
       key: `led:${P}`,
+      phys: WS('I', 'P = U I', { P, U: 230 }, 'I = P/U'),
     });
   }
   // Level 5.
@@ -713,6 +734,7 @@ GEN['ph-elec-power'] = (level, rng) => {
       traps: [[230 / (P1 + P2), 'ph_iso_flip'], [(P1 + P2) * 230, 'iso_wrong_inverse']],
       solution: [L(`${F('P')} = ${Q(P1, 'W')} + ${Q(P2, 'W')} = ${Q(P1 + P2, 'W')}`, t('Les puissances s\'additionnent.')), iso('I = P/U'), L(`${F('I')} = ${fr(Q(P1 + P2, 'W'), Q(230, 'V'))}`), res('I', I, 'A')],
       key: `sum:${P1}:${P2}`,
+      phys: WS('I', ['P = P_1 + P_2', 'P = U I'], { P_1: P1, P_2: P2, U: 230 }, 'I = (P_1 + P_2)/U'),
     });
   }
   if (w === 1) {
@@ -754,6 +776,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
         traps: [[P / tt, 'iso_wrong_inverse'], [tt / P, 'ph_iso_flip']],
         solution: [first('E = P t'), L(`${F('E')} = ${Q(P, 'W')} · ${Q(tt, 's')}`), res('E', E, 'J', t('Un watt pendant une seconde, c\'est un joule.'))],
         key: `lamp:${P}:${tt}`,
+        phys: WS('E', 'E = P t', { P, t: tt }),
       });
     }
     const U = rng.pick([6, 12, 24]);
@@ -764,6 +787,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
       traps: [[(U / I) * tt, 'ph_elec_divide']],
       solution: [first('E = U I t'), L(`${F('E')} = ${Q(U, 'V')} · ${Q(I, 'A')} · ${Q(tt, 's')}`), res('E', E, 'J')],
       key: `UIt:${U}:${I}:${tt}`,
+      phys: WS('E', 'E = U I t', { U, I, t: tt }),
     });
   }
   if (level === 2) {
@@ -775,6 +799,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
         traps: [[P * h * 3600, 'ph_wh_forget_3600'], [P / h, 'iso_wrong_inverse']],
         solution: [first('E = P t'), L(`${F('E')} = ${Q(P, 'W')} · ${Q(h, 'h')}`), res('E', E, 'Wh', t('Des watts fois des heures : des wattheures.'))],
         key: `Wh:${P}:${h}`,
+        phys: WS('E', 'E = P t', { P, t: fix(h * 3600) }),
       });
     }
     const [U, Qa] = rng.pick([[3.7, 4], [3.7, 5], [12, 7], [12, 50], [36, 10], [36, 13], [48, 17.5], [48, 10]]);
@@ -783,6 +808,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
       traps: [[U / Qa, 'ph_elec_divide'], [U * Qa * 3600, 'ph_wh_forget_3600']],
       solution: [first('E = U I t'), L(`${F('E')} = ${Q(U, 'V')} · ${Q(Qa, 'Ah')}`, t('Les Ah sont déjà des ampères fois des heures.')), res('E', E, 'Wh')],
       key: `bat:${U}:${Qa}`,
+      phys: WS('E', 'E = U Q', { U, Q: fix(Qa * 3600) }),
     });
   }
   if (level === 3) {
@@ -796,6 +822,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
         traps: [[U * I * h, 'ph_not_si'], [U * I * h * 60, 'ph_not_si']],
         solution: [first('E = U I t'), si(`${F('t')} = ${Q(h, 'h')} = ${Q(h * 3600, 's')}`), L(`${F('E')} = ${Q(U, 'V')} · ${Q(I, 'A')} · ${Q(h * 3600, 's')}`), res('E', E, 'J')],
         key: `fan:${U}:${I}:${h}`,
+        phys: WS('E', 'E = U I t', { U, I, t: h * 3600 }),
       });
     }
     if (w === 1) {
@@ -813,6 +840,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
       traps: [[U * Qa, 'ph_wh_forget_3600']],
       solution: [L(`${F('E')} = ${Q(U, 'V')} · ${Q(Qa, 'Ah')} = ${Q(U * Qa, 'Wh')}`), L(`${Q(U * Qa, 'Wh')} = ${num(U * Qa)} · 3600 J`, t('1 Wh = 3600 J.')), res('E', E, 'J')],
       key: `batJ:${U}:${Qa}`,
+      phys: WS('E', 'E = U Q', { U, Q: fix(Qa * 3600) }),
     });
   }
   if (level === 4) {
@@ -826,6 +854,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
         traps: [[E / (U * I), 'ph_wh_forget_3600'], [(U * I) / E, 'ph_iso_flip']],
         solution: [first('E = U I t'), iso('t = E/(U I)'), L(`${F('t')} = ${fr(Q(E, 'J'), `${Q(U, 'V')} · ${Q(I, 'A')}`)} = ${Q(E / (U * I), 's')}`), res('t', h, 'h', t('3600 s dans une heure.'))],
         key: `tbat:${E}:${U}:${I}`,
+        phys: WS('t', 'E = U I t', { E, U, I }, 't = E/(U I)'),
       });
     }
     if (w === 1) {
@@ -836,6 +865,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
         traps: [[I / Qa, 'ph_iso_flip'], [Qa * I, 'iso_wrong_inverse']],
         solution: [L(`${F('t')} = ${fr(Q(Qa, 'Ah'), Q(I, 'A'))}`, t('Des Ah divisés par des A : des heures. La tension ne sert pas ici.')), res('t', h, 'h')],
         key: `ride:${U}:${Qa}:${I}`,
+        phys: WS('t', 'Q = I t', { Q: fix(Qa * 3600), I }, 't = Q/I'),
       });
     }
     const PkW = rng.pick([1, 1.5, 2, 2.5]);
@@ -845,6 +875,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
       traps: [[PkW * h, 'ph_wh_forget_3600'], [PkW * 1000 * h, 'ph_wh_forget_3600'], [PkW * h * 3600, 'ph_not_si']],
       solution: [first('E = P t'), si(`${F('P')} = ${Q(PkW * 1000, 'W')} · ${F('t')} = ${Q(h * 3600, 's')}`), L(`${F('E')} = ${Q(PkW * 1000, 'W')} · ${Q(h * 3600, 's')}`), res('E', E, 'J', t('Soit {k} kWh, et 1 kWh = 3,6·10⁶ J.', { k: num(PkW * h) }))],
       key: `rad:${PkW}:${h}`,
+      phys: WS('E', 'E = P t', { P: fix(PkW * 1000), t: h * 3600 }),
     });
   }
   // Level 5.
@@ -858,6 +889,7 @@ GEN['ph-elec-energy'] = (level, rng) => {
       traps: [[(PkW * t1) / P2, 'ph_not_si'], [P2 / (PkW * 1000 * t1), 'ph_iso_flip']],
       solution: [first('E = P t'), L(`${F('E')} = ${Q(PkW * 1000, 'W')} · ${Q(t1 * 60, 's')} = ${Q(PkW * 1000 * t1 * 60, 'J')}`), iso('t = E/P'), L(`${F('t')} = ${fr(Q(PkW * 1000 * t1 * 60, 'J'), Q(P2, 'W'))} = ${Q(t2 * 60, 's')}`), res('t', t2, 'min')],
       key: `same:${PkW}:${t1}:${P2}`,
+      phys: WS('t_2', ['E = P_1 t_1', 'E = P_2 t_2'], { P_1: fix(PkW * 1000), t_1: t1 * 60, P_2: P2 }, 't_2 = E/P_2'),
     });
   }
   if (w === 1) {
@@ -911,6 +943,7 @@ GEN['ph-deltaT'] = (level, rng) => {
       traps: [[T2 - T1 + 273, 'ph_deltaT_add_273'], [T1 - T2, 'ph_deltaT_order']],
       solution: [...line(T1, T2)],
       key: `${i}:${T1}:${T2}`,
+      phys: WS('ΔT', 'ΔT = T_f - T_i', { T_i: T1, T_f: T2 }),
     });
   }
   if (level === 2) {
@@ -923,6 +956,7 @@ GEN['ph-deltaT'] = (level, rng) => {
       traps: [[T2 + T1, 'sub_neg_subtracts'], [T2 - T1 + 273, 'ph_deltaT_add_273'], [T1 - T2, 'ph_deltaT_order']],
       solution: [...line(T1, T2), L('', t('Soustraire un nombre négatif, c\'est ajouter son opposé.'))],
       key: `${i}:${T1}:${T2}`,
+      phys: WS('ΔT', 'ΔT = T_f - T_i', { T_i: T1, T_f: T2 }),
     });
   }
   if (level === 3) {
@@ -936,6 +970,7 @@ GEN['ph-deltaT'] = (level, rng) => {
         traps: [[T1 - T2, 'ph_deltaT_order'], [T2 - T1 + 273, 'ph_deltaT_add_273']],
         solution: [...line(T1, T2), L('', t('La température descend : {dT} est négatif.', { dT }))],
         key: `cool:${i}:${T1}:${T2}`,
+        phys: WS('ΔT', 'ΔT = T_f - T_i', { T_i: T1, T_f: T2 }),
       });
     }
     const T1 = pg(rng, 8, 25, 1);
@@ -944,6 +979,7 @@ GEN['ph-deltaT'] = (level, rng) => {
       traps: [[T1 - d, 'ph_deltaT_order'], [T1 + d + 273, 'ph_deltaT_add_273']],
       solution: [L(`${F('T_f')} = ${F('T_i')} + ${dT}`, t('Arrivée = départ + écart.')), L(`${F('T_f')} = ${Q(T1, '°C')} + ${num(d)} = ${Q(T1 + d, '°C')}`, t('Un écart de 1 K est un écart de 1 °C.'))],
       key: `final:${T1}:${d}`,
+      phys: WS('T_f', 'ΔT = T_f - T_i', { T_i: T1, 'ΔT': d }, 'T_f = T_i + ΔT'),
     });
   }
   if (level === 4) {
@@ -974,6 +1010,7 @@ GEN['ph-deltaT'] = (level, rng) => {
       traps: [[T2 + d, 'ph_deltaT_order'], [T2 - d - 273, 'ph_deltaT_add_273']],
       solution: [L(`${F('T_i')} = ${F('T_f')} − ${dT}`, t('Départ = arrivée − écart.')), L(`${F('T_i')} = ${Q(T2, '°C')} − ${num(d)} = ${Q(T2 - d, '°C')}`)],
       key: `start:${T2}:${d}`,
+      phys: WS('T_i', 'ΔT = T_f - T_i', { T_f: T2, 'ΔT': d }, 'T_i = T_f - ΔT'),
     });
   }
   // Level 5.
@@ -1031,6 +1068,7 @@ GEN['ph-heat'] = (level, rng) => {
       traps: [[s.c * d, 'ph_heat_forget_mass'], [m * s.c * T2, 'ph_heat_final_temp'], [m * s.c * (d + 273), 'ph_deltaT_add_273']],
       solution: [first('E = m c ΔT'), L(`${dT} = ${num(T2)} − ${num(T1)} = ${Q(d, 'K')}`), L(`${F('E')} = ${Q(m, 'kg')} · ${num(s.c)} J/(kg·K) · ${Q(d, 'K')}`), res('E', E, 'J')],
       key: `${level}:${i}:${m}:${T1}:${T2}`,
+      phys: WS('E', ['ΔT = T_f - T_i', 'E = m c ΔT'], { m, c: s.c, T_i: T1, T_f: T2 }),
     });
   }
   if (level === 3) {
@@ -1044,6 +1082,7 @@ GEN['ph-heat'] = (level, rng) => {
         traps: [[E / d, 'ph_heat_forget_mass'], [(m * d) / E, 'ph_iso_flip'], [E / m, 'ph_heat_forget_mass']],
         solution: [first('E = m c ΔT'), iso('c = E/(m ΔT)'), L(`${F('c')} = ${fr(Q(E, 'J'), `${Q(m, 'kg')} · ${Q(d, 'K')}`)}`), res('c', c, 'J/(kg·K)')],
         key: `c:${E}:${m}:${d}`,
+        phys: WS('c', 'E = m c ΔT', { E, m, 'ΔT': d }, 'c = E/(m ΔT)'),
       });
     }
     if (w === 1) {
@@ -1054,6 +1093,7 @@ GEN['ph-heat'] = (level, rng) => {
         traps: [[E / C_EAU, 'ph_heat_forget_mass'], [(m * C_EAU) / E, 'ph_iso_flip']],
         solution: [first('E = m c ΔT'), iso('ΔT = E/(m c)'), L(`${dT} = ${fr(Q(E, 'J'), `${Q(m, 'kg')} · ${num(C_EAU)} J/(kg·K)`)}`), res('ΔT', d, 'K')],
         key: `dT:${E}:${m}`,
+        phys: WS('ΔT', 'E = m c ΔT', { E, m, c: C_EAU }, 'ΔT = E/(m c)'),
       });
     }
     const m = pg(rng, 0.5, 4, 0.5);
@@ -1064,6 +1104,7 @@ GEN['ph-heat'] = (level, rng) => {
       traps: [[E / (C_EAU * T2), 'ph_heat_final_temp'], [(C_EAU * (T2 - T1)) / E, 'ph_iso_flip']],
       solution: [first('E = m c ΔT'), iso('m = E/(c ΔT)'), L(`${dT} = ${num(T2)} − ${num(T1)} = ${Q(T2 - T1, 'K')}`), L(`${F('m')} = ${fr(Q(E, 'J'), `${num(C_EAU)} J/(kg·K) · ${Q(T2 - T1, 'K')}`)}`), res('m', m, 'kg')],
       key: `m:${E}:${T1}:${T2}`,
+      phys: WS('m', ['ΔT = T_f - T_i', 'E = m c ΔT'], { E, c: C_EAU, T_i: T1, T_f: T2 }, 'm = E/(c ΔT)'),
     });
   }
   if (level === 4) {
@@ -1077,6 +1118,7 @@ GEN['ph-heat'] = (level, rng) => {
         traps: [[(C_EAU * (T2 - T1)) / 1000, 'ph_heat_forget_mass'], [(V * C_EAU * T2) / 1000, 'ph_heat_final_temp']],
         solution: [first('E = m c ΔT'), si(`${F('m')} = ${Q(V, 'kg')}`), L('', t('1 L d\'eau a une masse de 1 kg.')), L(`${F('E')} = ${Q(V, 'kg')} · ${num(C_EAU)} J/(kg·K) · ${Q(T2 - T1, 'K')} = ${Q(EkJ * 1000, 'J')}`), res('E', EkJ, 'kJ')],
         key: `L:${V}:${T1}:${T2}`,
+        phys: WS('E', ['ΔT = T_f - T_i', 'E = m c ΔT'], { m: V, c: C_EAU, T_i: T1, T_f: T2 }),
       });
     }
     if (w === 1) {
@@ -1088,6 +1130,7 @@ GEN['ph-heat'] = (level, rng) => {
         traps: [[mL * 3900 * (T2 - T1), 'ph_gram_as_kg'], [(mL / 1000) * 3900 * T2, 'ph_heat_final_temp']],
         solution: [first('E = m c ΔT'), si(`${F('m')} = ${Q(mL, 'g')} = ${Q(mL / 1000, 'kg')}`), L(`${F('E')} = ${Q(mL / 1000, 'kg')} · 3900 J/(kg·K) · ${Q(T2 - T1, 'K')}`), res('E', E, 'J')],
         key: `milk:${mL}:${T1}:${T2}`,
+        phys: WS('E', ['ΔT = T_f - T_i', 'E = m c ΔT'], { m: fix(mL / 1000), c: 3900, T_i: T1, T_f: T2 }),
       });
     }
     if (w === 2) {
@@ -1099,6 +1142,7 @@ GEN['ph-heat'] = (level, rng) => {
         traps: [[mg * 450 * (T2 - T1), 'ph_gram_as_kg'], [(mg / 1000) * 450 * T2, 'ph_heat_final_temp']],
         solution: [first('E = m c ΔT'), si(`${F('m')} = ${Q(mg, 'g')} = ${Q(mg / 1000, 'kg')}`), L(`${F('E')} = ${Q(mg / 1000, 'kg')} · 450 J/(kg·K) · ${Q(T2 - T1, 'K')}`), res('E', E, 'J')],
         key: `spoon:${mg}:${T1}:${T2}`,
+        phys: WS('E', ['ΔT = T_f - T_i', 'E = m c ΔT'], { m: fix(mg / 1000), c: 450, T_i: T1, T_f: T2 }),
       });
     }
     const V = pg(rng, 0.5, 2, 0.5);
@@ -1108,6 +1152,7 @@ GEN['ph-heat'] = (level, rng) => {
       traps: [[EkJ / (V * C_EAU), 'ph_not_si'], [(EkJ * 1000) / C_EAU, 'ph_heat_forget_mass']],
       solution: [first('E = m c ΔT'), iso('ΔT = E/(m c)'), si(`${F('E')} = ${Q(EkJ * 1000, 'J')} · ${F('m')} = ${Q(V, 'kg')}`), L(`${dT} = ${fr(Q(EkJ * 1000, 'J'), `${Q(V, 'kg')} · ${num(C_EAU)} J/(kg·K)`)}`), res('ΔT', d, 'K')],
       key: `rise:${EkJ}:${V}`,
+      phys: WS('ΔT', 'E = m c ΔT', { E: fix(EkJ * 1000), m: V, c: C_EAU }, 'ΔT = E/(m c)'),
     });
   }
   // Level 5.
@@ -1123,6 +1168,7 @@ GEN['ph-heat'] = (level, rng) => {
       traps: [[E * P, 'ph_power_times'], [(C_EAU * (T2 - T1)) / P, 'ph_heat_forget_mass'], [(V * C_EAU * T2) / P, 'ph_heat_final_temp']],
       solution: [first('E = m c ΔT'), L(`${F('E')} = ${Q(V, 'kg')} · ${num(C_EAU)} J/(kg·K) · ${Q(T2 - T1, 'K')} = ${Q(fix(E), 'J')}`), iso('t = E/P'), L(`${F('t')} = ${fr(Q(fix(E), 'J'), Q(P, 'W'))}`), res('t', tt, 's', t('Environ {n} minutes.', { n: num(Math.round(tt / 60)) }))],
       key: `kettle:${P}:${V}:${T1}`,
+      phys: WS('t', ['ΔT = T_f - T_i', 'E = m c ΔT', 'E = P t'], { P, m: V, c: C_EAU, T_i: T1, T_f: T2 }, 't = E/P'),
     });
   }
   if (w === 1) {
@@ -1134,6 +1180,7 @@ GEN['ph-heat'] = (level, rng) => {
       traps: [[(P * tm) / (m * C_EAU), 'ph_not_si'], [(P * tm * 60) / C_EAU, 'ph_heat_forget_mass']],
       solution: [first('E = P t'), L(`${F('E')} = ${Q(P, 'W')} · ${Q(tm * 60, 's')} = ${Q(P * tm * 60, 'J')}`), iso('ΔT = E/(m c)'), L(`${dT} = ${fr(Q(P * tm * 60, 'J'), `${Q(m, 'kg')} · ${num(C_EAU)} J/(kg·K)`)}`), res('ΔT', d, 'K')],
       key: `heater:${P}:${m}:${tm}`,
+      phys: WS('ΔT', ['E = P t', 'E = m c ΔT'], { P, m, c: C_EAU, t: tm * 60 }, 'ΔT = E/(m c)'),
     });
   }
   const m = pg(rng, 1, 3, 1);
@@ -1165,6 +1212,7 @@ GEN['ph-latent'] = (level, rng) => {
       traps: [[m * 330, 'ph_not_si'], [LF / m, 'ph_iso_flip']],
       solution: [first('E = m L_f'), si(`${F('L_f')} = 330 kJ/kg = 330 000 J/kg`), L(`${F('E')} = ${Q(m, 'kg')} · 330 000 J/kg`), res('E', E, 'J', t('Pendant toute la fusion, la glace reste à 0 °C.'))],
       key: `${level}:${i}:${m}`,
+      phys: WS('E', 'E = m L_f', { m, L_f: LF }),
     });
   }
   if (level === 3) {
@@ -1175,6 +1223,7 @@ GEN['ph-latent'] = (level, rng) => {
         traps: [[330 / EkJ, 'ph_iso_flip'], [EkJ * 330, 'iso_wrong_inverse']],
         solution: [first('E = m L_f'), iso('m = E/L_f'), L(`${F('m')} = ${fr(Q(EkJ, 'kJ'), '330 kJ/kg')}`, t('Les kJ se simplifient.')), res('m', m, 'kg')],
         key: `m:${EkJ}`,
+        phys: WS('m', 'E = m L_f', { E: fix(EkJ * 1000), L_f: LF }, 'm = E/L_f'),
       });
     }
     const [Lk] = rng.pick([[23], [59], [397], [205]]);
@@ -1184,6 +1233,7 @@ GEN['ph-latent'] = (level, rng) => {
       traps: [[m / E, 'ph_iso_flip'], [E * m, 'iso_wrong_inverse']],
       solution: [first('E = m L_f'), iso('L_f = E/m'), L(`${F('L_f')} = ${fr(Q(E, 'J'), Q(m, 'kg'))}`), res('L_f', Lk * 1000, 'J/kg')],
       key: `L:${Lk}:${m}`,
+      phys: WS('L_f', 'E = m L_f', { E, m }, 'L_f = E/m'),
     });
   }
   if (level === 4) {
@@ -1198,6 +1248,7 @@ GEN['ph-latent'] = (level, rng) => {
         traps: [[n * mg * LF, 'ph_gram_as_kg'], [((n * mg) / 1000) * 330, 'ph_not_si'], [(mg / 1000) * LF, 'ph_phase_forgotten']],
         solution: [first('E = m L_f'), si(`${F('m')} = ${n > 1 ? `${n} · ` : ''}${Q(mg, 'g')} = ${Q((n * mg) / 1000, 'kg')} · ${F('L_f')} = 330 000 J/kg`), L(`${F('E')} = ${Q((n * mg) / 1000, 'kg')} · 330 000 J/kg`), res('E', E, 'J')],
         key: `cubes:${n}:${mg}`,
+        phys: WS('E', 'E = m L_f', { m: fix((n * mg) / 1000), L_f: LF }),
       });
     }
     const mg = pg(rng, 50, 900, 50);
@@ -1206,6 +1257,7 @@ GEN['ph-latent'] = (level, rng) => {
       traps: [[330 / EkJ, 'ph_iso_flip'], [EkJ * 330, 'iso_wrong_inverse']],
       solution: [first('E = m L_f'), iso('m = E/L_f'), L(`${F('m')} = ${fr(Q(EkJ, 'kJ'), '330 kJ/kg')} = ${Q(mg / 1000, 'kg')}`), res('m', mg, 'g')],
       key: `g:${EkJ}`,
+      phys: WS('m', 'E = m L_f', { E: fix(EkJ * 1000), L_f: LF }, 'm = E/L_f'),
     });
   }
   // Level 5.
@@ -1234,6 +1286,7 @@ GEN['ph-latent'] = (level, rng) => {
         L(`${F('E')} = ${F('E_1')} + ${F('E_2')} ${R(EkJ, 'kJ')}`),
       ],
       key: `melt-warm:${m}:${T}`,
+      phys: WS('E', 'E = m L_f + m c ΔT', { m, L_f: LF, c: C_EAU, 'ΔT': T }),
     });
   }
   const P = rng.pick([500, 1000, 1500, 2000]);
@@ -1243,6 +1296,7 @@ GEN['ph-latent'] = (level, rng) => {
     traps: [[m * LF * P, 'ph_power_times'], [(m * 330) / P, 'ph_not_si']],
     solution: [first('E = m L_f'), L(`${F('E')} = ${Q(m, 'kg')} · 330 000 J/kg = ${Q(fix(m * LF), 'J')}`), iso('t = E/P'), L(`${F('t')} = ${fr(Q(fix(m * LF), 'J'), Q(P, 'W'))}`), res('t', tt, 's')],
     key: `melt-P:${P}:${m}`,
+    phys: WS('t', ['E = m L_f', 'E = P t'], { P, m, L_f: LF }, 't = E/P'),
   });
 };
 
@@ -1285,6 +1339,7 @@ GEN['ph-mix'] = (level, rng) => {
       traps: [[(T1 + T2) / 2, 'ph_mix_average']],
       solution: mixSolution(Q(m1 * k, bath ? 'L' : 'kg'), Q(m2 * k, bath ? 'L' : 'kg'), T1, T2, Tf),
       key: `${level}:${bath}:${m1}:${m2}:${T1}:${T2}`,
+      phys: WS('T_f', 'T_f = (m_1 T_1 + m_2 T_2)/(m_1 + m_2)', { m_1: m1 * k, m_2: m2 * k, T_1: T1, T_2: T2 }),
     });
   }
   if (level === 3) {
@@ -1300,6 +1355,7 @@ GEN['ph-mix'] = (level, rng) => {
           res('m_2', m2v, 'kg'),
         ],
         key: `m2:${m1}:${T1}:${T2}:${Tf}`,
+        phys: WS('m_2', 'T_f = (m_1 T_1 + m_2 T_2)/(m_1 + m_2)', { m_1: m1, T_1: T1, T_2: T2, T_f: Tf }, 'm_2 = m_1 (T_1 - T_f)/(T_f - T_2)'),
       });
     }
     const { m1, m2, T1, T2, Tf } = mixDraw(rng, [1, 2, 3, 4], [50, 90, 5], [10, 25, 5]);
@@ -1312,6 +1368,7 @@ GEN['ph-mix'] = (level, rng) => {
         res('T_1', T1, '°C'),
       ],
       key: `T1:${m1}:${m2}:${T2}:${Tf}`,
+      phys: WS('T_1', 'T_f = (m_1 T_1 + m_2 T_2)/(m_1 + m_2)', { m_1: m1, m_2: m2, T_2: T2, T_f: Tf }, 'T_1 = (T_f (m_1 + m_2) - m_2 T_2)/m_1'),
     });
   }
   if (level === 4) {
@@ -1321,6 +1378,7 @@ GEN['ph-mix'] = (level, rng) => {
         traps: [[(T1 + T2) / 2, 'ph_mix_average']],
         solution: mixSolution(Q(m1, 'g'), Q(m2, 'g'), T1, T2, Tf),
         key: `tea:${m1}:${m2}:${T1}:${T2}`,
+        phys: WS('T_f', 'T_f = (m_1 T_1 + m_2 T_2)/(m_1 + m_2)', { m_1: fix(m1 / 1000), m_2: fix(m2 / 1000), T_1: T1, T_2: T2 }),
       });
     }
     let d;
@@ -1338,6 +1396,7 @@ GEN['ph-mix'] = (level, rng) => {
       traps: [[(m1g * T1 + m2 * T2) / (m1g + m2), 'ph_gram_as_kg'], [(T1 + T2) / 2, 'ph_mix_average']],
       solution: [si(`${F('m_1')} = ${Q(m1g, 'g')} = ${Q(m1g / 1000, 'kg')}`), ...mixSolution(Q(m1g / 1000, 'kg'), Q(m2, 'kg'), T1, T2, Tf)],
       key: `gkg:${m1g}:${m2}:${T1}:${T2}`,
+      phys: WS('T_f', 'T_f = (m_1 T_1 + m_2 T_2)/(m_1 + m_2)', { m_1: fix(m1g / 1000), m_2: m2, T_1: T1, T_2: T2 }),
     });
   }
   // Level 5.
@@ -1396,6 +1455,7 @@ GEN['ph-density'] = (level, rng) => {
       traps: [[V / m, 'ph_density_inverted'], [m * V, 'iso_wrong_inverse']],
       solution: [first('ρ = m/V'), L(`${F('ρ')} = ${fr(Q(m, 'kg'), Q(V, 'm^3'))}`), res('ρ', rho, 'kg/m^3')],
       key: `${i}:${m}:${V}`,
+      phys: WS('ρ', 'ρ = m/V', { m, V }),
     });
   }
   if (level === 2) {
@@ -1414,6 +1474,7 @@ GEN['ph-density'] = (level, rng) => {
       traps: [[V / m, 'ph_density_inverted']],
       solution: [first('ρ = m/V'), L(`${F('ρ')} = ${fr(Q(m, 'kg'), Q(V, 'L'))}`), res('ρ', rho, 'kg/L')],
       key: `${i}:${V}`,
+      phys: WS('ρ', 'ρ = m/V', { m, V: fix(V / 1000) }),
     });
   }
   if (level === 3) {
@@ -1431,6 +1492,7 @@ GEN['ph-density'] = (level, rng) => {
         traps: [[V / rho, 'ph_density_inverted'], [rho / V, 'iso_wrong_inverse']],
         solution: [first('ρ = m/V'), iso('m = ρ V'), L(`${F('m')} = ${Q(rho, 'kg/m^3')} · ${Q(V, 'm^3')}`), res('m', m, 'kg')],
         key: `m:${i}:${V}`,
+        phys: WS('m', 'ρ = m/V', { 'ρ': rho, V }, 'm = ρ V'),
       });
     }
     const [rho, i] = rng.pick([[0.92, 0], [0.79, 1], [1.4, 2]]);
@@ -1446,6 +1508,7 @@ GEN['ph-density'] = (level, rng) => {
       traps: [[m * rho, 'ph_density_inverted'], [rho / m, 'ph_iso_flip']],
       solution: [first('ρ = m/V'), iso('V = m/ρ'), L(`${F('V')} = ${fr(Q(m, 'kg'), Q(rho, 'kg/L'))}`), res('V', V, 'L')],
       key: `V:${i}:${m}`,
+      phys: WS('V', 'ρ = m/V', { 'ρ': fix(rho * 1000), m }, 'V = m/ρ'),
     });
   }
   if (level === 4) {
@@ -1457,6 +1520,7 @@ GEN['ph-density'] = (level, rng) => {
         traps: [[0.92, 'ph_not_si'], [mL / m, 'ph_density_inverted'], [920000, 'ph_not_si']],
         solution: [first('ρ = m/V'), si(`${F('m')} = ${Q(m, 'g')} = ${Q(m / 1000, 'kg')} · ${F('V')} = ${Q(mL, 'mL')} = ${Q(mL / 1e6, 'm^3')}`), L(`${F('ρ')} = ${fr(Q(m / 1000, 'kg'), Q(mL / 1e6, 'm^3'))}`), res('ρ', 920, 'kg/m^3')],
         key: `olive:${mL}`,
+        phys: WS('ρ', 'ρ = m/V', { m: fix(m / 1000), V: fix(mL / 1e6) }),
       });
     }
     if (w === 1) {
@@ -1466,6 +1530,7 @@ GEN['ph-density'] = (level, rng) => {
         traps: [[rho / 1000, 'ph_not_si'], [V / mg, 'ph_density_inverted']],
         solution: [first('ρ = m/V'), L(`${F('ρ')} = ${fr(Q(mg, 'g'), Q(V, 'cm^3'))} = ${Q(rho / 1000, 'g/cm^3')}`), si(`1 g/cm³ = 1000 kg/m³`), res('ρ', rho, 'kg/m^3')],
         key: `ring:${rho}:${V}`,
+        phys: WS('ρ', 'ρ = m/V', { m: fix(mg / 1000), V: fix(V / 1e6) }),
       });
     }
     const VL = pg(rng, 2, 20, 1);
@@ -1474,6 +1539,7 @@ GEN['ph-density'] = (level, rng) => {
       traps: [[1030 * VL, 'ph_not_si'], [VL / 1030, 'ph_density_inverted']],
       solution: [first('ρ = m/V'), iso('m = ρ V'), si(`${F('V')} = ${Q(VL, 'L')} = ${Q(VL / 1000, 'm^3')}`), L(`${F('m')} = ${Q(1030, 'kg/m^3')} · ${Q(VL / 1000, 'm^3')}`), res('m', m, 'kg')],
       key: `sea:${VL}`,
+      phys: WS('m', 'ρ = m/V', { 'ρ': 1030, V: fix(VL / 1000) }, 'm = ρ V'),
     });
   }
   // Level 5.
@@ -1487,6 +1553,7 @@ GEN['ph-density'] = (level, rng) => {
       traps: [[a * b * c, 'ph_gram_as_kg'], [(a * b * c) / 1e6, 'ph_not_si']],
       solution: [L(`${F('V')} = ${num(a)} · ${num(b)} · ${num(c)} cm³ = ${Q(a * b * c, 'cm^3')} = ${Q((a * b * c) / 1000, 'L')}`, t('1 L = 1000 cm³.')), iso('m = ρ V'), L(`${F('m')} = 1 kg/L · ${Q((a * b * c) / 1000, 'L')}`), res('m', m, 'kg')],
       key: `tank:${a}:${b}:${c}`,
+      phys: WS('m', 'ρ = m/V', { 'ρ': 1000, V: fix((a * b * c) / 1e6) }, 'm = ρ V'),
     });
   }
   if (w === 1) {
@@ -1539,6 +1606,7 @@ GEN['ph-efficiency'] = (level, rng) => {
       traps: [[(Ef / Eu) * 100, 'ph_efficiency_inverted'], [Ef / Eu, 'ph_efficiency_inverted']],
       solution: [first(sym[0]), L(`${F('η')} = ${fr(Q(Eu, sym[3]), Q(Ef, sym[3]))} ${R(eta / 100)}`), L(`${F('η')} = <b>${num(eta)} %</b>`, t('Plus petit que 100 % : on récupère moins que ce qu\'on fournit.'))],
       key: `${level}:${i}:${Ef}:${eta}`,
+      phys: i === 0 ? WS('η', 'η = E_u/E_f', { E_u: Eu, E_f: Ef }) : WS('η', 'η = P_u/P_f', { P_u: Eu, P_f: Ef }),
     });
   }
   if (level === 3) {
@@ -1550,6 +1618,7 @@ GEN['ph-efficiency'] = (level, rng) => {
         traps: [[Pf / (eta / 100), 'ph_efficiency_inverted'], [Pf * eta, 'percent_as_amount']],
         solution: [first('η = P_u/P_f'), iso('P_u = η P_f'), L(`${F('P_u')} = ${num(eta / 100)} · ${Q(Pf, 'W')}`, t('{eta} % = {d}', { eta, d: num(eta / 100) })), res('P_u', Pu, 'W')],
         key: `Pu:${Pf}:${eta}`,
+        phys: WS('P_u', 'η = P_u/P_f', { 'η': eta / 100, P_f: Pf }, 'P_u = η P_f'),
       });
     }
     const eta = rng.pick([20, 25, 30, 40, 50, 60, 75, 80]);
@@ -1559,6 +1628,7 @@ GEN['ph-efficiency'] = (level, rng) => {
       traps: [[(Eu * eta) / 100, 'ph_efficiency_inverted'], [Eu / eta, 'percent_as_amount']],
       solution: [first('η = E_u/E_f'), iso('E_f = E_u/η'), L(`${F('E_f')} = ${fr(Q(Eu, 'J'), num(eta / 100))}`), res('E_f', Ef, 'J', t('Plus que l\'énergie utile : le reste est perdu, souvent en chaleur.'))],
       key: `Ef:${Eu}:${eta}`,
+      phys: WS('E_f', 'η = E_u/E_f', { 'η': eta / 100, E_u: Eu }, 'E_f = E_u/η'),
     });
   }
   if (level === 4) {
@@ -1571,6 +1641,7 @@ GEN['ph-efficiency'] = (level, rng) => {
         traps: [[Wh * (eta / 100), 'ph_wh_forget_3600'], [(Wh * 3600) / (eta / 100), 'ph_efficiency_inverted']],
         solution: [first('η = E_u/E_f'), iso('E_u = η E_f'), si(`${F('E_f')} = ${Q(Wh, 'Wh')} = ${num(Wh)} · 3600 J = ${Q(Wh * 3600, 'J')}`), L(`${F('E_u')} = ${num(eta / 100)} · ${Q(Wh * 3600, 'J')}`), res('E_u', Eu, 'J')],
         key: `ebike:${Wh}:${eta}`,
+        phys: WS('E_u', 'η = E_u/E_f', { 'η': eta / 100, E_f: Wh * 3600 }, 'E_u = η E_f'),
       });
     }
     if (w === 1) {
@@ -1581,6 +1652,7 @@ GEN['ph-efficiency'] = (level, rng) => {
         traps: [[(Pu / PkW) * 100, 'ph_not_si'], [((PkW * 1000) / Pu) * 100, 'ph_efficiency_inverted']],
         solution: [first('η = P_u/P_f'), si(`${F('P_f')} = ${Q(PkW, 'kW')} = ${Q(PkW * 1000, 'W')}`), L(`${F('η')} = ${fr(Q(Pu, 'W'), Q(PkW * 1000, 'W'))} = ${num(eta / 100)}`), L(`${F('η')} = <b>${num(eta)} %</b>`)],
         key: `kW:${PkW}:${eta}`,
+        phys: WS('η', 'η = P_u/P_f', { P_u: Pu, P_f: fix(PkW * 1000) }),
       });
     }
     const eta = rng.pick([30, 35, 40]);
@@ -1590,6 +1662,7 @@ GEN['ph-efficiency'] = (level, rng) => {
       traps: [[(kWh * eta) / 100, 'ph_efficiency_inverted'], [kWh / eta, 'percent_as_amount']],
       solution: [first('η = E_u/E_f'), iso('E_f = E_u/η'), L(`${F('E_f')} = ${fr(Q(kWh, 'kWh'), num(eta / 100))}`), res('E_f', Ef, 'kWh')],
       key: `gas:${kWh}:${eta}`,
+      phys: WS('E_f', 'η = E_u/E_f', { 'η': eta / 100, E_u: kWh * 3.6e6 }, 'E_f = E_u/η'),
     });
   }
   // Level 5.
@@ -1603,6 +1676,7 @@ GEN['ph-efficiency'] = (level, rng) => {
       traps: [[m * G * h * (eta / 100), 'ph_efficiency_inverted'], [(m * h) / (eta / 100), 'ph_ep_forget_g']],
       solution: [first('E_u = m g h'), L(`${F('E_u')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')} = ${Q(m * G * h, 'J')}`, t('L\'énergie utile : celle qui monte la charge.')), iso('E_f = E_u/η'), L(`${F('E_f')} = ${fr(Q(m * G * h, 'J'), num(eta / 100))}`), res('E_f', Ef, 'J')],
       key: `winch:${eta}:${m}:${h}`,
+      phys: WS('E_f', ['E_u = m g h', 'η = E_u/E_f'], { m, g: G, h, 'η': eta / 100 }, 'E_f = E_u/η'),
     });
   }
   if (w === 1) {
@@ -1650,6 +1724,7 @@ GEN['ph-conservation'] = (level, rng) => {
       traps: [[2 * G * h, 'ph_forget_sqrt'], [Math.sqrt(G * h), 'ph_ec_forget_half'], [Math.sqrt(2 * h), 'ph_ep_forget_g']],
       solution: consSol(Q(h, 'm'), v),
       key: `${level}:${i}:${h}`,
+      phys: WS('v', 'm g h = 1/2 m v^2', { g: G, h }, 'v = √(2 g h)'),
     });
   }
   if (level === 2) {
@@ -1660,6 +1735,7 @@ GEN['ph-conservation'] = (level, rng) => {
       traps: [[m * h, 'ph_ep_forget_g'], [0.5 * m * G * h, 'ph_ec_forget_half']],
       solution: [L(`${F('E_c')} = ${F('E_p = m g h')}`, t('Toute l\'énergie potentielle devient cinétique.')), L(`${F('E_c')} = ${Q(m, 'kg')} · 10 N/kg · ${Q(h, 'm')}`), res('E_c', E, 'J')],
       key: `Ec:${m}:${h}`,
+      phys: WS('E_c', 'E_c = m g h', { m, g: G, h }),
     });
   }
   if (level === 3) {
@@ -1672,6 +1748,7 @@ GEN['ph-conservation'] = (level, rng) => {
       traps: [[v / (2 * G), 'ph_ec_forget_square'], [(v * v) / G, 'ph_ec_forget_half'], [(2 * G) / (v * v), 'ph_iso_flip']],
       solution: [L(F('m g h = 1/2 m v^2'), t('L\'énergie potentielle devient de l\'énergie cinétique.')), iso('h = v^2/(2 g)'), L(`${F('h')} = ${fr(`(${Q(v, 'm/s')})²`, '2 · 10 N/kg')}`), res('h', h, 'm')],
       key: `h:${skate}:${v}`,
+      phys: WS('h', 'm g h = 1/2 m v^2', { g: G, v }, 'h = v^2/(2 g)'),
     });
   }
   if (level === 4) {
@@ -1683,6 +1760,7 @@ GEN['ph-conservation'] = (level, rng) => {
         traps: [[v, 'ph_kmh_not_converted'], [v / 3.6, 'speed_factor_wrong_way'], [2 * G * h * 3.6, 'ph_forget_sqrt']],
         solution: [...consSol(Q(h, 'm'), v).slice(0, 3), res('v', v, 'm/s'), L(`${F('v')} = ${num(v)} · 3,6 ${R(vk, 'km/h')}`, t('De m/s en km/h : × 3,6.'))],
         key: `ski:${h}`,
+        phys: WS('v', 'm g h = 1/2 m v^2', { g: G, h }, 'v = √(2 g h)'),
       });
     }
     if (w === 1) {
@@ -1693,6 +1771,7 @@ GEN['ph-conservation'] = (level, rng) => {
         traps: [[(vk * vk) / (2 * G), 'ph_kmh_not_converted'], [(v * v) / G, 'ph_ec_forget_half']],
         solution: [L(F('m g h = 1/2 m v^2'), t('Même énergie : on égale les deux.')), iso('h = v^2/(2 g)'), si(`${F('v')} = ${Q(vk, 'km/h')} = ${Q(fix(v), 'm/s')}`), L(`${F('h')} = ${fr(`(${Q(fix(v), 'm/s')})²`, '2 · 10 N/kg')}`), res('h', h, 'm')],
         key: `car:${vk}`,
+        phys: WS('h', 'm g h = 1/2 m v^2', { g: G, v }, 'h = v^2/(2 g)'),
       });
     }
     const hc = pg(rng, 50, 120, 5);
@@ -1702,6 +1781,7 @@ GEN['ph-conservation'] = (level, rng) => {
       traps: [[Math.sqrt(2 * G * hc), 'ph_not_si'], [2 * G * h, 'ph_forget_sqrt']],
       solution: [si(`${F('h')} = ${Q(hc, 'cm')} = ${Q(h, 'm')}`), ...consSol(Q(h, 'm'), v)],
       key: `table:${hc}`,
+      phys: WS('v', 'm g h = 1/2 m v^2', { g: G, h }, 'v = √(2 g h)'),
     });
   }
   // Level 5.
@@ -1735,5 +1815,6 @@ GEN['ph-conservation'] = (level, rng) => {
       res('v', v, 'm/s'),
     ],
     key: `v0:${v0}:${h}`,
+    phys: WS('v', '1/2 m v^2 = 1/2 m v_0^2 + m g h', { v_0: v0, g: G, h }, 'v = √(v_0^2 + 2 g h)'),
   });
 };
