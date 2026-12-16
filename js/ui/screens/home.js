@@ -147,6 +147,10 @@ function keyboardPicker(p, app) {
 
 // ---------- level 2: a topic ----------
 
+// A skill description with a formula (physics: F('E = U I t')) carries its
+// HTML; other descriptions are plain text, with « < » meaning less than.
+const richText = (s) => (/<span class="m[\s"]/.test(s || '') ? html(s) : s);
+
 function topicScreen(root, topicId, args, app) {
   const p = app.profile;
   // Opening a topic makes it the one worked on (the chip of the top bar).
@@ -358,7 +362,7 @@ function openNode(app, id) {
   } }, t('🎬 Voir l\'explication en image')) : null;
   if (filmBtn) filmBox.append(filmBtn);
   close = sheet(h('div.node-sheet',
-    h('div.node-sheet-head', h('span.big-icon', s.icon), h('div', h('h3', s.title), h('p.muted', s.desc))),
+    h('div.node-sheet-head', h('span.big-icon', s.icon), h('div', h('h3', s.title), h('p.muted', richText(s.desc)))),
     st ? h('div.node-stats', starRow(stars(st)), h('span', t('Niveau {level}/5 · {name}', { level: st.level, name: t(LEVEL_NAMES[st.level]) })), h('span', t('{n} % maîtrisé', { n: Math.round(st.p * 100) }))) : null,
     st?.repair ? h('p.note', t('🧱 On consolide d\'abord : {title}.', { title: SKILL_BY_ID[st.repair].title })) : null,
     st?.testedOut && !st.attempts ? h('p.note', t('✔ Validé par le test rapide. Une révision le confirmera.')) : null,
