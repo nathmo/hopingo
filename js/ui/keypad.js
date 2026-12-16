@@ -256,9 +256,9 @@ export function walkLayout(items, fn) {
   }
 }
 
-// The text of the typed characters: a denominator or an exponent that holds
-// one thing is written without its hidden brackets (3/(4) is 3/4, x^(2) is
-// x^2, 10^(-3) is 10^-3).
+// The text of the typed characters: a numerator, a denominator or an
+// exponent that holds one thing is written without its hidden brackets
+// ((7)/11 and 3/(4) are 7/11 and 3/4, x^(2) is x^2, 10^(-3) is 10^-3).
 export function valueOf(chars) {
   const L = layoutChars(chars);
   const drop = new Set();
@@ -272,10 +272,15 @@ export function valueOf(chars) {
     : (g.body.length === 1 && plain(g.body[0])) || (g.body.length === 2 && chars[g.body[0].i] === '-' && g.body[1].k === 'num'));
   // A digit right after would glue to it (1/(2)3, 1/(2),5 stay).
   const glues = (i) => /[0-9]/.test(chars[i] ?? '') || (/[,.]/.test(chars[i] ?? '') && /[0-9]/.test(chars[i + 1] ?? ''));
+  // A numerator typed in its box ((7)/11, the fraction key first) is 7/11,
+  // unless what comes before would glue to it (2(7)/11, x(7)/11 stay).
+  const gluesBefore = (i) => /[0-9,.)\]!π]/.test(chars[i] ?? '') || isLetter(chars[i] ?? '');
   walkLayout(L.items, (it) => {
     const g = it.k === 'frac' ? it.den : it.k === 'pow' ? it.e : null;
     const role = it.k === 'frac' ? 'den' : 'exp';
     if (g && g.hide && g.role === role && single(g, role) && !glues(g.close + 1)) { drop.add(g.open); drop.add(g.close); }
+    const n = it.k === 'frac' ? it.num : null;
+    if (n && n.hide && n.role === 'num' && n.body?.length === 1 && n.body[0].k !== 'frac' && !gluesBefore(n.open - 1)) { drop.add(n.open); drop.add(n.close); }
   });
   return chars.filter((_, i) => !drop.has(i)).join('');
 }

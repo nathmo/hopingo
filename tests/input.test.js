@@ -106,12 +106,12 @@ test('typing: the empty fraction, the denominator, stepping out', () => {
   const m = new MathModel();
   // Nothing before the caret: the fraction key gives an empty fraction.
   for (const k of ['frac', '1', 'frac', 'x', '+', '1']) assert.ok(m.pressKey(k), k);
-  assert.equal(m.value, '(1)/(x+1)');
+  assert.equal(m.value, '1/(x+1)');
   assert.equal(text(inner(renderChars(m.chars, m.caret), 'm-d')), 'x+1');
   m.pressKey('right');
   m.pressKey('+');
   m.pressKey('2');
-  assert.equal(m.value, '(1)/(x+1)+2');
+  assert.equal(m.value, '1/(x+1)+2');
   // x + 12, fraction, x = 7, as written: « = » leaves the denominator.
   const e = new MathModel();
   for (const k of ['x', '+', '1', '2', 'frac', 'x', '=', '7']) e.pressKey(k);
@@ -401,4 +401,14 @@ test('keypads keep the digit block 1 2 3 / 4 5 6 / 7 8 9', () => {
     }
   }
   assert.deepEqual([...new Set(bad)], []);
+});
+
+test('typing: the fraction key first gives the same answer as 7/11', () => {
+  const run = (keys) => { const m = new MathModel(); for (const k of keys) m.pressKey(k); return m.value; };
+  assert.equal(run(['frac', '7', 'right', '1', '1']), '7/11');
+  assert.equal(run(['7', 'frac', '1', '1']), '7/11');
+  assert.equal(run(['-', 'frac', '7', 'right', '1', '1']), '-7/11');
+  // Several things on top keep their brackets; so does a number glued before.
+  assert.equal(run(['frac', '2', 'x', 'right', '3']), '(2x)/3');
+  assert.equal(run(['frac', '7', '+', '1', 'right', '2']), '(7+1)/2');
 });
