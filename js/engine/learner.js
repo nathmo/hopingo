@@ -205,6 +205,8 @@ export function recordAnswer(profile, a) {
           const ts = skillState(profile, target);
           ts.level = Math.max(1, ts.level - 1);
           ts.mastered = false;
+          // The lesson comes again, from its explanation card.
+          ts.introduced = false;
           events.push({ type: 'repair', skill: a.skill, target });
         }
       }

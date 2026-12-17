@@ -271,4 +271,7 @@ export default {
   "Maîtrise les fourchettes.": "Master ranges.",
   "Pythoniste": "Pythonista",
   "Maîtrise le chapitre Python.": "Master the Python chapter.",
+  "Aide renforcée": "Extra help",
+  "Des exercices guidés pas à pas plus longtemps": "Step-by-step guided exercises for longer",
+  "Pour qui a besoin qu'on lui dise chaque étape : simplifier une fraction, poser une addition… L'application propose quoi faire, puis retire l'aide plus lentement.": "For students who need each step said out loud: simplifying a fraction, column addition… The app suggests what to do, then takes the help away more slowly.",
 };

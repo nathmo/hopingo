@@ -172,3 +172,41 @@
 .kb-choice.selected { border-color: var(--violet); background: var(--violet-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--violet) 20%, transparent); }
 .kb-choice small { color: var(--muted); font-size: .8rem; }
 .kb-choice kbd { font-family: ui-monospace, Menlo, Consolas, monospace; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink); }
+
+/* Addition in columns (js/ui/column.js). */
+.col-wrap { display: flex; justify-content: center; margin: 8px 0 4px; }
+.col-grid { display: grid; grid-template-columns: repeat(var(--cols), 2.6rem); row-gap: 2px; font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.col-row { display: contents; }
+.col-d, .col-res, .col-carry, .col-op { display: grid; place-items: center; height: 2.6rem; position: relative; }
+.col-carry { height: 1.7rem; margin: 0 .55rem; font-size: 1rem; color: var(--red, #e03131); border: 2px dashed #d8d2f0; border-radius: 8px; cursor: pointer; }
+.col-carry.filled { border-style: solid; border-color: #ffc9c9; background: #fff5f5; }
+.col-carry.on { border-color: var(--violet); border-style: solid; background: var(--violet-soft); }
+.col-op { color: var(--violet-dark); }
+.col-d.lit, .col-res.lit { background: #fff4d6; }
+.col-d.lit { border-radius: 0; }
+.col-bar { height: 3px; background: var(--ink, #222); border-radius: 2px; margin: 4px 0; }
+.col-res { border: 2px solid var(--line); border-radius: 10px; background: #fff; margin: 0 2px; cursor: pointer; }
+.col-res.extra { border-style: dashed; }
+.col-res.on { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+.col-res.bad { border-color: var(--red, #e03131); background: #fff5f5; color: var(--red, #e03131); }
+.col-d.comma::after, .col-res.comma::after { content: ','; position: absolute; right: -.3rem; bottom: .1rem; font-size: 1.7rem; }
+.col-correction .col-res { border-color: transparent; background: none; }
+.col-correction .col-carry { border: none; background: none; }
+.col-help { text-align: center; min-height: 1.5em; }
+.col-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.col-keypad .key:nth-last-child(-n+2) { grid-column: span 1; }
+
+/* Simplifying a fraction, guided (js/ui/simplify.js). */
+.sp-chain { text-align: center; font-size: 1.7rem; margin: 6px 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2em; }
+.sp-row { text-align: center; font-size: 2rem; margin: 10px 0; display: flex; justify-content: center; align-items: center; gap: .25em; }
+.sp-by { font-size: 1rem; color: var(--violet-dark); font-weight: 800; margin-left: .3em; display: inline-flex; align-items: center; gap: .2em; }
+.sp-box { display: inline-grid; place-items: center; min-width: 1.8em; min-height: 1.25em; padding: 0 .2em; border: 2px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; font-weight: 800; }
+.sp-box.empty { color: #b9b3cf; }
+.sp-box.on { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+.sp-box.bad { border-color: var(--red, #e03131); background: #fff5f5; }
+.sp-row .m-frac > .m-n { padding-bottom: .12em; }
+.sp-row .m-frac > .m-d { padding-top: .12em; }
+.sp-say { text-align: center; min-height: 1.5em; max-width: 34em; margin: 4px auto; }
+.sp-say.bad { color: var(--red, #e03131); }
+.sp-tools { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }
+.sp-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }

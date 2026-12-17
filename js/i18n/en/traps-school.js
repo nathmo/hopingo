@@ -493,4 +493,18 @@ export default {
   // whole_as_numerator
   "Garder l'entier en haut": "Keeping the whole number on top",
   "2/6, c'est 2 sixièmes : moins que 1. Une unité, c'est 6/6 ; deux unités, c'est 2 × 6 = 12 sixièmes, donc 12/6.": "2/6 is 2 sixths: less than 1. One unit is 6/6; two units are 2 × 6 = 12 sixths, so 12/6.",
+  "Chercher un 1 dans la fraction": "Looking for a 1 in the fraction",
+  "Comparer le numérateur à 1": "Comparing the numerator with 1",
+  "Ajouter un zéro au bout": "Adding a zero at the end",
+  "Décaler la virgule du mauvais côté": "Moving the comma the wrong way",
+  "Décaler d'un rang de trop ou de moins": "Moving one place too many or too few",
+  "Dixièmes et centièmes confondus": "Mixing up tenths and hundredths",
+  "Oublier la retenue en colonnes": "Forgetting the carry in columns",
+  "1/4 n'est qu'<b>une part</b> sur 4. L'unité entière, ce sont <b>toutes</b> les parts : 4/4 = 1 (et 2/2, 3/3, 7/7…).": "1/4 is only <b>one part</b> out of 4. The whole unit is <b>all</b> the parts: 4/4 = 1 (and 2/2, 3/3, 7/7…).",
+  "On ne compare pas 5 à 1 : 1 = 8/8. 5/8, c'est 5 parts sur 8, il en manque pour faire l'unité : 5/8 &lt; 1.": "Don't compare 5 with 1: 1 = 8/8. 5/8 is 5 parts out of 8, some are missing to make the unit: 5/8 &lt; 1.",
+  "« × 10, on ajoute un zéro » ne marche que pour les entiers. 3,450 vaut toujours 3,45 ! Avec une virgule, on la <b>décale d'un rang vers la droite</b> : 3,45 × 10 = 34,5.": "« × 10, add a zero » only works for whole numbers. 3,450 is still 3,45! With a comma, <b>move it one place to the right</b>: 3,45 × 10 = 34,5.",
+  "Multiplier par 10 rend le nombre <b>plus grand</b> : la virgule va vers la droite. Diviser le rend plus petit : vers la gauche. Vérifie : 4,5 × 10 doit être plus grand que 4,5.": "Multiplying by 10 makes the number <b>bigger</b>: the comma goes to the right. Dividing makes it smaller: to the left. Check: 4,5 × 10 must be bigger than 4,5.",
+  "Autant de rangs que de zéros : × 10 → 1 rang, × 100 → 2 rangs, × 1 000 → 3 rangs. Compte les rangs un par un, en complétant par des zéros si besoin.": "As many places as zeros: × 10 → 1 place, × 100 → 2 places, × 1,000 → 3 places. Count the places one by one, filling in with zeros if needed.",
+  "0,25, c'est 25 <b>centièmes</b> : deux chiffres après la virgule, donc sur 100. 0,25 = 25/100 (et 0,3 = 3/10). Pour passer de 25 à 0,25, on divise par 100 : la virgule recule de 2 rangs.": "0,25 is 25 <b>hundredths</b>: two digits after the comma, so over 100. 0,25 = 25/100 (and 0,3 = 3/10). To go from 25 to 0,25, divide by 100: the comma moves back 2 places.",
+  "7 + 8 = 15 : on écrit 5 et on <b>retient 1</b> dans la petite case au-dessus des dizaines. Puis 1 + 4 + 3 = 8 : le résultat est 85.": "7 + 8 = 15: write 5 and <b>carry 1</b> in the small box above the tens. Then 1 + 4 + 3 = 8: the result is 85.",
 };

@@ -81,6 +81,24 @@ const CALCUL = [
     },
   },
   {
+    id: 'cm-add-col', unit: 'calcul', year: 5, prereqs: ['cm-add20'], icon: '⁺₊',
+    title: 'Addition en colonnes',
+    desc: 'Poser l\'addition, unités sous unités, et ne pas oublier la retenue.',
+    intro: {
+      rule: 'On écrit les nombres l\'un sous l\'autre : <b>unités sous unités</b>, dizaines sous dizaines (et virgule sous virgule).<br>On additionne <b>de droite à gauche</b>. Si une colonne fait 10 ou plus, on écrit le chiffre des unités en bas et on <b>retient</b> la dizaine au-dessus de la colonne suivante.',
+      example: [{ math: '47+38', note: 'unités : 7 + 8 = 15, j\'écris 5, je retiens 1' }, { math: '1+4+3', note: 'dizaines : 1 + 4 + 3 = 8, donc 85' }],
+    },
+  },
+  {
+    id: 'dec-mul10', unit: 'calcul', year: 6, prereqs: [], icon: '×10',
+    title: 'Multiplier et diviser par 10, 100, 1 000',
+    desc: 'Décaler la virgule d\'un, deux ou trois rangs, et compléter par des zéros.',
+    intro: {
+      rule: '× 10 : chaque chiffre vaut <b>10 fois plus</b>, il avance d\'un rang. On décale donc la <b>virgule d\'un rang vers la droite</b> : 3,45 × 10 = 34,5.<br>× 100 : deux rangs, × 1 000 : trois rangs. ÷ 10, ÷ 100, ÷ 1 000 : vers la <b>gauche</b>.<br>S\'il manque des chiffres, on complète par des <b>zéros</b> : 0,07 × 1 000 = 70 et 5 ÷ 1 000 = 0,005.<br>Attention : 3,45 × 10 n\'est pas 3,450 (ça vaut toujours 3,45).',
+      example: [{ math: '3,45×100', note: '= 345 (2 rangs vers la droite)' }, { math: '4,5÷100', note: '= 0,045 (2 rangs vers la gauche)' }],
+    },
+  },
+  {
     id: 'tab-2510', unit: 'calcul', year: 5, prereqs: [], icon: '×2', facts: true,
     title: 'Livrets de 2, 5 et 10',
     desc: 'Les points d\'appui des autres livrets.',

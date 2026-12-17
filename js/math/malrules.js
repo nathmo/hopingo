@@ -297,6 +297,18 @@ const SCHOOL_RULES = [
     explain: () => t('Si on coupe chaque part en 5, on a 5 fois plus de parts au total, ET 5 fois plus de parts prises : on multiplie en haut et en bas.'),
   },
   {
+    id: 'one_needs_a_one', family: 'meaning', tag: 'E', skill: 'frac-whole', repair: 'frac-read',
+    name: t('Chercher un 1 dans la fraction'),
+    example: ['1/4 = 1', '4/4 = 1'],
+    explain: () => t('1/4 n\'est qu\'<b>une part</b> sur 4. L\'unité entière, ce sont <b>toutes</b> les parts : 4/4 = 1 (et 2/2, 3/3, 7/7…).'),
+  },
+  {
+    id: 'one_numerator_vs_one', family: 'meaning', tag: 'E', skill: 'frac-whole', repair: 'frac-read',
+    name: t('Comparer le numérateur à 1'),
+    example: ['5/8 > 1', '5/8 < 1'],
+    explain: () => t('On ne compare pas 5 à 1 : 1 = 8/8. 5/8, c\'est 5 parts sur 8, il en manque pour faire l\'unité : 5/8 &lt; 1.'),
+  },
+  {
     id: 'simplify_subtract', family: 'whole', tag: 'E', skill: 'frac-simplify', repair: 'frac-equiv',
     name: t('Simplifier en soustrayant'),
     example: [t('6/8 = 4/6 (on enlève 2)'), t('6/8 = 3/4 (on divise par 2)')],
@@ -758,6 +770,36 @@ const SCHOOL_RULES = [
     explain: () => t('7 + 8 = 15 : ça fait 5 unités et <b>une dizaine de plus</b>, donc 47 + 8 = 55. Pour une soustraction, c\'est une dizaine de moins.'),
   },
   {
+    id: 'dec_append_zero', family: 'place', tag: 'E', skill: 'dec-mul10', repair: 'dec-mul10',
+    name: t('Ajouter un zéro au bout'),
+    example: ['3,45 × 10 = 3,450', '3,45 × 10 = 34,5'],
+    explain: () => t('« × 10, on ajoute un zéro » ne marche que pour les entiers. 3,450 vaut toujours 3,45 ! Avec une virgule, on la <b>décale d\'un rang vers la droite</b> : 3,45 × 10 = 34,5.'),
+  },
+  {
+    id: 'dec_shift_wrong_way', family: 'place', tag: 'E', skill: 'dec-mul10', repair: 'dec-mul10',
+    name: t('Décaler la virgule du mauvais côté'),
+    example: ['4,5 × 10 = 0,45', '4,5 × 10 = 45'],
+    explain: () => t('Multiplier par 10 rend le nombre <b>plus grand</b> : la virgule va vers la droite. Diviser le rend plus petit : vers la gauche. Vérifie : 4,5 × 10 doit être plus grand que 4,5.'),
+  },
+  {
+    id: 'dec_shift_count', family: 'place', tag: 'E', skill: 'dec-mul10', repair: 'dec-mul10',
+    name: t('Décaler d\'un rang de trop ou de moins'),
+    example: ['0,07 × 100 = 0,7', '0,07 × 100 = 7'],
+    explain: () => t('Autant de rangs que de zéros : × 10 → 1 rang, × 100 → 2 rangs, × 1 000 → 3 rangs. Compte les rangs un par un, en complétant par des zéros si besoin.'),
+  },
+  {
+    id: 'frac_dec_shift', family: 'place', tag: 'E', skill: 'frac-decimal', repair: 'dec-mul10',
+    name: t('Dixièmes et centièmes confondus'),
+    example: ['0,25 = 25/10', '0,25 = 25/100'],
+    explain: () => t('0,25, c\'est 25 <b>centièmes</b> : deux chiffres après la virgule, donc sur 100. 0,25 = 25/100 (et 0,3 = 3/10). Pour passer de 25 à 0,25, on divise par 100 : la virgule recule de 2 rangs.'),
+  },
+  {
+    id: 'col_forget_carry', family: 'place', tag: 'E', skill: 'cm-add-col', repair: 'cm-add20',
+    name: t('Oublier la retenue en colonnes'),
+    example: ['47 + 38 = 75', '47 + 38 = 85'],
+    explain: () => t('7 + 8 = 15 : on écrit 5 et on <b>retient 1</b> dans la petite case au-dessus des dizaines. Puis 1 + 4 + 3 = 8 : le résultat est 85.'),
+  },
+  {
     id: 'sub_smaller_from_larger', family: 'place', tag: 'R', skill: 'cm-add2', repair: 'cm-add1',
     name: t('Ôter le petit chiffre du grand'),
     example: ['52 − 7 = 55', '52 − 7 = 45'],
@@ -837,7 +879,7 @@ const SCHOOL_RULES = [
     explain: () => t('La barre de fraction veut dire « divisé par » : 1/4 = 1 ÷ 4 = 0,25. Et 0,4 = 4 dixièmes = 2/5.'),
   },
   {
-    id: 'percent_shift', family: 'place', tag: 'E', skill: 'nb-convert', repair: 'frac-decimal',
+    id: 'percent_shift', family: 'place', tag: 'E', skill: 'nb-convert', repair: 'dec-mul10',
     name: t('Pourcentage décalé d\'un rang'),
     example: ['35 % = 3,5', '35 % = 0,35'],
     explain: () => t('Pour cent veut dire « sur 100 » : 35 % = 35 / 100 = 0,35. On divise par 100, pas par 10.'),

@@ -4,6 +4,7 @@
 import { Q, gcd, lcm } from '../math/rational.js';
 import { parse, evaluate } from '../math/expr.js';
 import { solve } from '../math/solver.js';
+import { chain as simplifyChain } from '../math/simplify.js';
 import {
   mathHtml, Fh, BLANK, valStr, solutionOf, stepsItem, answerItem, mcqItem, computeMcq,
   coprimeNum, coprimeFraction,
@@ -228,7 +229,26 @@ GEN['frac-whole'] = (level, rng) => {
   });
   if (level === 1) return blankNum(1, rng.int(2, 10), { figure: null });
   if (level === 2) {
-    if (rng.int(0, 1) === 0) {
+    const v = rng.int(0, 2);
+    // Which one is 1? 1/2, 2/2, 2/1… (the whole is « as many parts as the
+    // denominator », not « a 1 somewhere »).
+    if (v === 2) {
+      const d = rng.int(3, 9);
+      const opts = [
+        { html: Fh(d, d), correct: true },
+        { html: Fh(1, d), correct: false, rule: 'one_needs_a_one' },
+        { html: Fh(d, 1), correct: false },
+        { html: Fh(d - 1, d), correct: false },
+      ];
+      return {
+        ...mcqItem('frac-whole', level, t('Laquelle de ces fractions est égale à 1 ?'), opts, rng, {
+          solution: [{ math: `${d}/${d}`, note: t('{d} parts sur {d} : toute l\'unité. 1/{d} n\'est qu\'une part, {d}/1 vaut {d}.', { d }) }],
+          key: `which-one:${d}`, big: true,
+        }),
+        anim: film(1, d),
+      };
+    }
+    if (v === 0) {
       // n/n = 1
       const d = rng.int(2, 12);
       return {
@@ -244,7 +264,29 @@ GEN['frac-whole'] = (level, rng) => {
     const k = rng.int(2, 9);
     return blankNum(k, 1);
   }
-  if (level === 3) return blankNum(rng.int(2, 5), rng.int(2, 8));
+  if (level === 3) {
+    // Compared to 1: more parts than the denominator → more than 1.
+    if (rng.chance(0.4)) {
+      const d = rng.int(3, 12);
+      const n = rng.pick([d, rng.int(1, d - 1), rng.int(d + 1, 2 * d - 1)]);
+      const right = n === d ? '=' : n < d ? '<' : '>';
+      const SHOW = { '<': '&lt;', '=': '=', '>': '&gt;' };
+      const options = ['<', '=', '>'].map((x) => ({
+        html: `<span class="sym">${SHOW[x]}</span>`, value: x, correct: x === right,
+        // « 5/8 > 1 because 5 > 1 », « 8/8 < 1 because it is a fraction ».
+        rule: x === right ? null : (x === '>' && n < d ? 'one_numerator_vs_one' : null),
+      }));
+      return {
+        ...mcqItem('frac-whole', level, t('Compare : {a} <span class="m-q">?</span> 1', { a: Fh(n, d) }), options, rng, {
+          keepOrder: true, big: true,
+          solution: [{ math: `${d}/${d}`, note: t('1 = {d}/{d}. {n} parts sur {d} : {s} 1.', { d, n, s: right === '=' ? t('autant que') : right === '<' ? t('moins que') : t('plus que') }) }],
+          key: `vs-one:${n}/${d}`,
+        }),
+        anim: film(1, d),
+      };
+    }
+    return blankNum(rng.int(2, 5), rng.int(2, 8));
+  }
   if (level === 4) {
     const k = rng.int(2, 6);
     const d = rng.int(2, 8);
@@ -307,15 +349,22 @@ GEN['frac-decimal'] = (level, rng) => {
     extra.forEach((x) => opts.push({ html: `<span class="m">${x}</span>`, correct: false }));
     return mcqItem('frac-decimal', level, `${Fh(n, d)} = ?`, opts, rng, { solution, key: `${n}/${d}`, big: true });
   }
+  // Over 10 or 100: a rank too many or too few (3/100 = 0,3) is the comma
+  // shift, repaired by « Multiplier et diviser par 10, 100, 1 000 ».
+  const shift = [10, 100, 1000].includes(d) ? [{ value: [n * 10, d], rule: 'frac_dec_shift' }, { value: [n, d * 10], rule: 'frac_dec_shift' }] : [];
   if (level === 3) {
     return answerItem('frac-decimal', level, t('Écris {x} sous forme décimale.', { x: Fh(n, d) }), s, {
       form: 'decimal', keys: 'dec',
-      traps: [{ value: [Q.fromDecimal(digits).n, Q.fromDecimal(digits).d], rule: 'decimal_digits' }],
+      traps: [{ value: [Q.fromDecimal(digits).n, Q.fromDecimal(digits).d], rule: 'decimal_digits' }, ...shift],
       solution, key: `${n}/${d}`,
     });
   }
+  // 0,25 = 25/10: the digits over the wrong power of 10.
+  const dec = s.split(',')[1] || '';
+  const whole = Number(s.replace(',', ''));
+  const revTraps = dec ? [{ value: [whole, 10 ** Math.max(0, dec.length - 1)], rule: 'frac_dec_shift' }, { value: [whole, 10 ** (dec.length + 1)], rule: 'frac_dec_shift' }] : [];
   return answerItem('frac-decimal', level, t('Écris {x} sous forme de fraction.', { x: `<span class="m">${s}</span>` }), `${n}/${d}`, {
-    form: 'fraction', keys: 'frac', solution, key: `rev:${s}`,
+    form: 'fraction', keys: 'frac', traps: revTraps, solution, key: `rev:${s}`,
   });
 };
 
@@ -508,8 +557,23 @@ GEN['frac-quotient'] = (level, rng) => {
   });
 };
 
+// Simplifying, guided (item « simplify », js/ui/simplify.js): the divisors
+// one by one, the app suggesting them at first (stage by level and the
+// « Aide renforcée » switch, js/engine/guidance.js).
+function simplifyGuided(level, a, b, p, qq) {
+  const steps = simplifyChain(a, b);
+  return {
+    skill: 'frac-simplify', level, type: 'simplify',
+    prompt: t('Simplifie {f} jusqu\'à ce qu\'elle soit irréductible.', { f: Fh(a, b) }),
+    a, b, expected: `${p}/${qq}`, expectedPair: [p, qq], baits: ['simplify_subtract', 'simplify_one_part'],
+    solution: steps.map((s) => ({ math: `${s.from[0]}/${s.from[1]}`, note: t('÷ {k} en haut et en bas : {f}.', { k: s.k, f: frac(s.to) }) })),
+    expectedSec: 20 + 15 * steps.length,
+    key: `frac-simplify:guided:${a}/${b}`,
+  };
+}
+
 GEN['frac-simplify'] = (level, rng) => {
-  const G = { 1: [2, 3], 2: [2, 3, 5], 3: [4, 6, 8, 9, 10], 4: [12, 15, 18, 20], 5: [14, 21, 24, 30] }[level];
+  const G = { 1: [2, 3, 5], 2: [4, 6, 9], 3: [12, 18, 20, 24], 4: [12, 15, 18, 20], 5: [14, 21, 24, 30] }[level];
   const g = rng.pick(G);
   let [p, qq] = coprimeFraction(rng, level < 4 ? [3, 4, 5, 7, 8, 9] : [3, 5, 7, 8, 11], { improper: level === 5 });
   if (level === 5 && rng.chance(0.3)) { p = rng.int(2, 6); qq = 1; }
@@ -517,14 +581,13 @@ GEN['frac-simplify'] = (level, rng) => {
   const b = qq * g;
   const traps = [{ value: [a - g, b - g], rule: 'simplify_subtract' }, { value: [a / g, b], rule: 'simplify_one_part' }];
   const solution = [{ math: `${a}/${b}`, note: t('On divise en haut et en bas par {g} : {f}.', { g, f: frac([p, qq]) }) }];
-  if (level === 1) {
-    return answerItem('frac-simplify', level, t('Simplifie {f} par {g}.', { f: Fh(a, b), g }), `${p}/${qq}`, {
-      exact: [p, qq], traps, solution, key: `by:${a}/${b}`,
-    });
-  }
-  return answerItem('frac-simplify', level, t('Rends {f} irréductible.', { f: Fh(a, b) }), frac([p, qq]), {
+  if (level <= 3) return simplifyGuided(level, a, b, p, qq);
+  const plain = answerItem('frac-simplify', level, t('Rends {f} irréductible.', { f: Fh(a, b) }), frac([p, qq]), {
     form: 'irreducible', traps, solution, key: `irr:${a}/${b}`,
   });
+  // With the extra help on, level 4 stays guided (the student writes the
+  // chain and says when it is irreducible).
+  return level === 4 ? { ...plain, guided: simplifyGuided(level, a, b, p, qq) } : plain;
 };
 
 const SYM = (s) => (s < 0 ? '<' : s > 0 ? '>' : '=');

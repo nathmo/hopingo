@@ -12,6 +12,8 @@
 import { answerItem, mcqItem } from './items.js';
 import { pickFact } from '../engine/facts.js';
 import { t } from '../i18n.js';
+import { addColumns, columnSum, columnName } from '../math/column.js';
+import { Q } from '../math/rational.js';
 
 // ---------- display ----------
 
@@ -613,8 +615,103 @@ function cleverItem(level, rng) {
   return answerItem('cm-mix', level, prompt, expected, { keys: 'int', solution, key, expectedSec: 15 });
 }
 
+// Addition in columns (item « column », js/ui/column.js). The numbers grow
+// with the level: no carry, one carry, several carries, three numbers,
+// then decimals aligned on the comma.
+function columnItem(level, rng) {
+  const digits = (n, lo = 0) => Array.from({ length: n }, (_, i) => rng.int(i === n - 1 ? Math.max(1, lo) : lo, 9));
+  const num = (ds) => Number([...ds].reverse().join(''));
+  let nums;
+  for (let tries = 0; tries < 200; tries++) {
+    if (level === 1) {
+      // 2 digits, no carry: each column under 10.
+      const a = digits(2, 1);
+      const b = a.map((d, i) => rng.int(i === 1 ? 1 : 0, Math.max(i === 1 ? 1 : 0, 9 - d)));
+      nums = [String(num(a)), String(num(b))];
+    } else if (level === 2) {
+      // One carry, at the units.
+      const a = rng.int(12, 79);
+      const b = rng.int(11, 89 - a);
+      nums = [String(a), String(b)];
+    } else if (level === 3) nums = [String(rng.int(105, 899)), String(rng.int(105, 899))];
+    else if (level === 4) {
+      nums = rng.chance(0.5)
+        ? [String(rng.int(1200, 8999)), String(rng.int(105, 999))]
+        : [String(rng.int(15, 99)), String(rng.int(15, 99)), String(rng.int(15, 99))];
+    } else {
+      // Decimals, not all with the same number of decimals.
+      const dec = () => (rng.chance(0.5) ? `${rng.int(1, 49)},${rng.int(1, 9)}` : `${rng.int(0, 29)},${String(rng.int(1, 99)).padStart(2, '0').replace(/0$/, '5')}`);
+      nums = [dec(), dec()];
+      if (rng.chance(0.3)) nums.push(String(rng.int(1, 19)));
+    }
+    const A = addColumns(nums);
+    const carries = A.carries.filter((k) => k > 0).length;
+    const want = { 1: [0, 0], 2: [1, 1], 3: [2, 3], 4: [1, 4], 5: [1, 4] }[level];
+    if (carries >= want[0] && carries <= want[1]) break;
+  }
+  const A = addColumns(nums);
+  const sum = nums.join(' + ');
+  const solution = [];
+  for (let c = 0; c < A.width; c++) {
+    const s = columnSum(nums, c);
+    solution.push({ html: `<span class="m">${s.terms.join(' + ')} = ${s.sum}</span>`, note: s.sum >= 10 ? t('{name} : j\'écris {d}, je retiens {r}.', { name: t(columnName(c, A.decimals)), d: s.digit, r: s.carryOut }) : t('{name} : j\'écris {d}.', { name: t(columnName(c, A.decimals)), d: s.digit }) });
+  }
+  if (A.resultWidth > A.width) solution.push({ html: `<span class="m">${A.total}</span>`, note: t('La dernière retenue s\'écrit devant.') });
+  return {
+    skill: 'cm-add-col', level, type: 'column',
+    prompt: t('Pose et calcule : {s}', { s: `<span class="m">${sum}</span>` }),
+    nums, expected: A.total, solution, baits: ['col_forget_carry'],
+    expectedSec: 20 + 10 * nums.length + 4 * A.width,
+    key: `cm-add-col:${nums.join('+')}`,
+  };
+}
+
+// × and ÷ by 10, 100, 1 000: the comma moves (each digit 10 times bigger
+// per rank). The traps: a zero added at the end (3,45 × 10 = 3,450), the
+// comma moved the wrong way, or by one rank too many or too few.
+const dtext = (x) => String(Number(x.toPrecision(12))).replace('.', ',');
+const qv = (x) => { const q = Q.fromDecimal(dtext(x)); return [Number(q.n), Number(q.d)]; };
+function shiftItem(level, rng) {
+  const P = { 1: [10, 100, 1000], 2: [10, 100], 3: [10, 100], 4: [10, 100, 1000], 5: [10, 100, 1000] }[level];
+  const f = rng.pick(P);
+  const n = Math.log10(f);
+  const pickX = () => {
+    if (level === 1) return rng.int(2, 99);
+    if (level === 2) return rng.pick([rng.int(11, 99) / 10, rng.int(101, 999) / 100, rng.int(1, 9) / 10]);
+    if (level === 3) return rng.pick([rng.int(11, 99), rng.int(11, 99) / 10, rng.int(101, 999) / 10]);
+    return rng.pick([rng.int(1, 9) / 100, rng.int(11, 99) / 1000, rng.int(2, 9), rng.int(11, 99) / 10]);
+  };
+  const x = pickX();
+  const mul = level === 1 || level === 2 || (level >= 4 && rng.chance(0.5));
+  const y = mul ? x * f : x / f;
+  const opT = mul ? '×' : ':';
+  const sol = (a, b) => [{ math: `${dtext(a)}${mul ? '×' : '÷'}${f}`, note: mul ? t('× {f} : la virgule se décale de {n} rang(s) vers la droite (on complète par des zéros).', { f, n }) : t('÷ {f} : la virgule se décale de {n} rang(s) vers la gauche (on complète par des zéros).', { f, n }) }, { math: dtext(b), note: '' }];
+  const traps = [
+    // « × 10, j'ajoute un zéro »: 3,45 → 3,450, still 3,45 (named first: it
+    // is also « one rank too few » for × 10).
+    ...(mul && !Number.isInteger(x) ? [[x, 'dec_append_zero']] : []),
+    [mul ? y / f / f : y * f * f, 'dec_shift_wrong_way'],
+    [mul ? x * f * 10 : x / f / 10, 'dec_shift_count'],
+    [mul ? x * f / 10 : x / f * 10, 'dec_shift_count'],
+  ];
+  if (level === 5) {
+    // The factor is the question: 3,45 × ? = 345.
+    return answerItem('dec-mul10', level, t('Complète : {a} {op} ? = {b}', { a: `<span class="m">${dtext(x)}</span>`, op: opT, b: `<span class="m">${dtext(y)}</span>` }), String(f), {
+      keys: 'int', traps: [[f * 10, 'dec_shift_count'], [f / 10, 'dec_shift_count']].filter(([v]) => v >= 10).map(([v, rule]) => ({ value: [v, 1], rule })),
+      solution: [{ math: `${dtext(x)}${mul ? '×' : '÷'}${f}`, note: t('La virgule s\'est décalée de {n} rang(s) : c\'est {op} {f}.', { n, op: mul ? '×' : '÷', f }) }],
+      key: `find:${dtext(x)}${opT}${f}`, expectedSec: 15,
+    });
+  }
+  return answerItem('dec-mul10', level, t('Calcule : {e}', { e: `<span class="m">${dtext(x)} ${opT} ${f === 1000 ? '1 000' : f}</span>` }), dtext(y), {
+    keys: 'dec', traps: traps.filter(([v], i) => v > 0 && Math.abs(v - y) > 1e-12 && traps.findIndex(([w]) => Math.abs(w - v) < 1e-12) === i).map(([v, rule]) => ({ value: qv(v), rule })),
+    solution: sol(x, y), key: `${dtext(x)}${opT}${f}`, expectedSec: 12,
+  });
+}
+
 export const GEN = {
   'cm-add20': factGen('cm-add20'),
+  'dec-mul10': shiftItem,
+  'cm-add-col': columnItem,
   'cm-sub20': factGen('cm-sub20'),
   'cm-add1': addOneDigit,
   'cm-add2': addTwoDigits,

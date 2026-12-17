@@ -10,7 +10,7 @@ const OLD_KEYS = ['mathou.v1', 'matou.v1'];
 // Prefixes of the old save codes (still read, no longer written).
 const CODE_PREFIXES = ['HOPINGO1-', 'MATHOU1-', 'MATOU1-'];
 
-export const AVATARS = ['🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦄', '🐢', '🐧', '🦁', '🐝'];
+export const AVATARS = ['🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦄', '🐢', '🐧', '🦁', '🐝', '🐱', '🐶'];
 
 function read() {
   try {

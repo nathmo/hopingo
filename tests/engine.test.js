@@ -112,11 +112,14 @@ test('placement skim finds the boundary of what the student knows', () => {
   const rng = makeRng(5);
   const skim = new Skim(p, rng);
   let item;
-  while ((item = skim.next())) skim.answer(item, { correct: skillIndex(item.skill) < 9, slow: false });
+  // Known: everything up to « frac-read » (its place moves when skills are
+  // added before it).
+  const cut = skillIndex('frac-read') + 1;
+  while ((item = skim.next())) skim.answer(item, { correct: skillIndex(item.skill) < cut, slow: false });
   const { boundary } = skim.finish();
-  assert.equal(boundary, 9);
+  assert.equal(boundary, cut);
   assert.ok(p.skills['frac-read'].mastered && p.skills['frac-read'].testedOut);
-  assert.equal(frontier(p), SKILLS[9].id);
+  assert.equal(frontier(p), SKILLS[cut].id);
 });
 
 test('streak survives one missed day with a freeze', () => {

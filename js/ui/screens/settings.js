@@ -58,6 +58,12 @@ export function settingsScreen(root, _args, app) {
         }), h('span', t('Effets sonores')))),
       // The full placement test, again at any time: it only adds what the
       // student shows they know, it never takes progress away.
+      h('section', h('h2', t('Aide renforcée')),
+        h('label.switch', h('input', {
+          type: 'checkbox', checked: !!p.settings.extraHelp,
+          onchange: (e) => { p.settings.extraHelp = e.target.checked; app.save(); },
+        }), h('span', t('Des exercices guidés pas à pas plus longtemps'))),
+        h('p.muted.small', t('Pour qui a besoin qu\'on lui dise chaque étape : simplifier une fraction, poser une addition… L\'application propose quoi faire, puis retire l\'aide plus lentement.'))),
       h('section', h('h2', t('Test de placement')),
         h('p.muted', t('Tu as progressé en dehors de l\'appli ? Refais le test complet : ce que tu sais déjà sera mis de côté. Ta progression actuelle est gardée.')),
         h('button.btn.secondary', { onclick: () => app.go('skim') }, t('🧪 Refaire le test complet'))),

@@ -41,6 +41,9 @@ import { mountRecipe } from './recipe.js';
 import { physTabs } from './phys-keys.js';
 import { toAnswerText, canWrite } from '../physics/written.js';
 import { mountConvtable } from './convtable.js';
+import { mountColumn } from './column.js';
+import { mountSimplify } from './simplify.js';
+import { extraHelp } from '../engine/guidance.js';
 import { mountTyping } from './typing-item.js';
 import { mountPyout, mountPyline, mountPyprog, mountShell } from './py-items.js';
 import './anim-scenes.js';
@@ -83,6 +86,9 @@ function wrongOutcome(item, { rules = [], ambiguous = 1, diag = null, answerHtml
 }
 
 export function mountExercise(item, ctx) {
+  // An item with a guided version, for a student with the extra help on
+  // (Réglages, js/engine/guidance.js).
+  if (item.guided && extraHelp()) item = item.guided;
   const body = h('div.exercise');
   body.appendChild(h('div.prompt', html(item.prompt)));
   if (item.figure && item.type !== 'shade') body.appendChild(figure(item.figure));
@@ -126,6 +132,10 @@ MOUNTS.shell = (item, ctx, body) => mountShell(item, ctx, body, { wrongOutcome }
 // The typing course: one line to type (js/ui/typing-item.js).
 MOUNTS.typing = (item, ctx, body) => mountTyping(item, ctx, body);
 MOUNTS.convtable = (item, ctx, body) => mountConvtable(item, ctx, body, { wrongOutcome });
+// Simplifying a fraction, guided (js/ui/simplify.js).
+MOUNTS.simplify = (item, ctx, body) => mountSimplify(item, ctx, body, { wrongOutcome });
+// Addition in columns (js/ui/column.js).
+MOUNTS.column = (item, ctx, body) => mountColumn(item, ctx, body, { wrongOutcome });
 
 // ---------- multiple choice ----------
 
