@@ -491,7 +491,10 @@ export function adoptNewSkills(profile) {
     if (profile.skills[s.id]) return;
     changed = true;
     const st = skillState(profile, s.id);
-    if (s.year < profile.year && !s.optional && !s.elective) {
+    // A new prerequisite of a skill the student has already started (or
+    // knows) does not lock it: it counts as known, like an earlier year.
+    const needed = SKILLS.some((x) => x.prereqs.includes(s.id) && (profile.skills[x.id]?.attempts > 0 || profile.skills[x.id]?.mastered));
+    if ((s.year < profile.year || needed) && !s.optional && !s.elective) {
       Object.assign(st, {
         p: MASTERY_P, level: 4, introduced: true, testedOut: true, mastered: true, interval: 1, due: now() + i * 1000,
       });

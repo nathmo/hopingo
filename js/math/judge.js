@@ -41,7 +41,8 @@ export function judgeLine(prev, input, { requireIrreducible = true } = {}) {
 }
 
 // Final answer to a question whose correct value is `expected`.
-// form: 'any' | 'irreducible' | 'integer' | 'decimal' | 'fraction'
+// form: 'any' | 'irreducible' | 'integer' | 'decimal' | 'fraction' |
+//   'fraction-irreducible' (0,375 → 3/8: a fraction, and simplified)
 // tree: the question expression, if any, for diagnosis.
 export function judgeAnswer(expected, input, { form = 'any', tree = null } = {}) {
   const node = tryParse(input);
@@ -51,7 +52,8 @@ export function judgeAnswer(expected, input, { form = 'any', tree = null } = {})
   if (!v.eq(Q.of(expected))) return { kind: 'wrong', node, value: v, diag: tree ? diagnose(tree, v) : null };
   if (!isFinal(node)) return { kind: 'unfinished', node, message: t('C\'est juste, mais termine le calcul.') };
   const p = litParts(node);
-  if (form === 'irreducible' && !isIrreducible(node)) return { kind: 'simplify', node };
+  if (form === 'fraction-irreducible' && p.decimal) return { kind: 'form', node, message: t('Écris ce nombre sous forme de fraction.') };
+  if ((form === 'irreducible' || form === 'fraction-irreducible') && !isIrreducible(node)) return { kind: 'simplify', node };
   if (form === 'decimal' && !(p.decimal || p.int)) return { kind: 'form', node, message: t('Écris ce nombre sous forme décimale.') };
   if (form === 'fraction' && (p.decimal)) return { kind: 'form', node, message: t('Écris ce nombre sous forme de fraction.') };
   return { kind: 'done', node };

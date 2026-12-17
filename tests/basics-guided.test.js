@@ -162,3 +162,34 @@ test('stuck at level 1 on a comma shift in fractions: back to the ×10 lesson, f
   // The lesson comes again from its explanation card.
   assert.equal(ds.introduced, false);
 });
+
+test('0,375 as a fraction: over 1 000 then simplified, with ×10/100/1000 first', async () => {
+  const { SKILL_BY_ID } = await import('../js/content/skills.js');
+  assert.ok(SKILL_BY_ID['frac-decimal'].prereqs.includes('dec-mul10'));
+  const rng = seeded(6);
+  let it;
+  do { it = FRAC['frac-decimal'](5, rng); } while (it.type !== 'answer');
+  const s = it.prompt.match(/>([\d,]+)</)[1];
+  const p = 10 ** s.split(',')[1].length;
+  const v = evaluate(parse(it.expected));
+  assert.equal(judgeAnswer(v, it.expected, { form: it.form }).kind, 'done');
+  // 375/1000 is right but not finished; 0,375 is not a fraction.
+  assert.equal(judgeAnswer(v, `${s.replace(',', '')}/${p}`, { form: it.form }).kind, 'simplify');
+  assert.equal(judgeAnswer(v, s, { form: it.form }).kind, 'form');
+  assert.match(it.solution[0].math, new RegExp(`/${p}$`));
+});
+
+test('a new prerequisite does not lock a skill already started', async () => {
+  const { skillState, adoptNewSkills, isUnlocked } = await import('../js/engine/learner.js');
+  const { newProfileData } = await import('../js/engine/rewards.js');
+  // A 6th-year student already working on « Fractions et décimaux », from
+  // before « Multiplier et diviser par 10, 100, 1 000 » existed.
+  const p = { id: 'y', name: 'b', avatar: '🦊', year: 6, track: 'pre', ...newProfileData() };
+  p.placement = { done: true };
+  Object.assign(skillState(p, 'frac-read'), { mastered: true, p: 0.95, level: 4 });
+  Object.assign(skillState(p, 'frac-decimal'), { attempts: 5, level: 2 });
+  delete p.skills['dec-mul10'];
+  adoptNewSkills(p);
+  assert.ok(p.skills['dec-mul10'].mastered);
+  assert.ok(isUnlocked(p, 'frac-decimal'));
+});

@@ -144,6 +144,25 @@ const DECIMALS = [
   [1, 2, '0,5'], [1, 4, '0,25'], [3, 4, '0,75'], [1, 10, '0,1'], [3, 10, '0,3'], [7, 10, '0,7'],
   [3, 2, '1,5'], [5, 2, '2,5'], [1, 5, '0,2'], [2, 5, '0,4'], [1, 100, '0,01'], [4, 2, '2'],
 ];
+// Decimals whose fraction is found by « over 10, 100, 1 000, then
+// simplify » (0,375 = 375/1000 = 3/8), with the skill « Multiplier et
+// diviser par 10, 100, 1 000 » as prerequisite.
+const OVER_POWER = [
+  [3, 8, '0,375'], [1, 8, '0,125'], [5, 8, '0,625'], [7, 8, '0,875'], [7, 20, '0,35'], [9, 20, '0,45'],
+  [3, 25, '0,12'], [1, 25, '0,04'], [6, 25, '0,24'], [5, 4, '1,25'], [12, 5, '2,4'], [1, 40, '0,025'],
+];
+
+// 0,375 → 375/1000 → 3/8: the digits over a power of 10 (one 0 per digit
+// after the comma), then simplified. The correction of decimal → fraction.
+function overPowerSolution(s, n, d) {
+  const dec = (s.split(',')[1] || '').length;
+  const p = 10 ** dec;
+  const top = Number(s.replace(',', ''));
+  const g = gcd(top, p);
+  const lines = [{ math: `${top}/${p}`, note: t('{s} : {k} chiffre(s) après la virgule, donc sur {p} ({s} × {p} = {top}).', { s, k: dec, p: p === 1000 ? '1 000' : p, top }) }];
+  if (g > 1) lines.push({ math: `${n}/${d}`, note: t('On simplifie par {g}.', { g }) });
+  return lines;
+}
 
 // Fractions beyond 1 on the number line (5/2, 7/3…), and the same point
 // read on a line cut finer or coarser (5/2 = 10/4). The film of each item
@@ -329,6 +348,18 @@ GEN['frac-whole'] = (level, rng) => {
 
 GEN['frac-decimal'] = (level, rng) => {
   const basic = DECIMALS.slice(0, 6);
+  // Level 5, one time in two: 0,375 as an irreducible fraction (375/1000
+  // is a right step on the way).
+  if (level === 5 && rng.chance(0.5)) {
+    const [n, d, s] = rng.pick(OVER_POWER);
+    const dec = s.split(',')[1].length;
+    const top = Number(s.replace(',', ''));
+    return answerItem('frac-decimal', level, t('Écris {x} sous forme de fraction irréductible.', { x: `<span class="m">${s}</span>` }), `${n}/${d}`, {
+      form: 'fraction-irreducible', keys: 'frac',
+      traps: [{ value: [top, 10 ** (dec - 1)], rule: 'frac_dec_shift' }, { value: [top, 10 ** (dec + 1)], rule: 'frac_dec_shift' }],
+      solution: overPowerSolution(s, n, d), key: `pow:${s}`, expectedSec: 40,
+    });
+  }
   if (level === 1 || level === 5) {
     const pool = rng.shuffle(level === 1 ? basic : DECIMALS).slice(0, level === 1 ? 4 : 5);
     return {
@@ -364,7 +395,7 @@ GEN['frac-decimal'] = (level, rng) => {
   const whole = Number(s.replace(',', ''));
   const revTraps = dec ? [{ value: [whole, 10 ** Math.max(0, dec.length - 1)], rule: 'frac_dec_shift' }, { value: [whole, 10 ** (dec.length + 1)], rule: 'frac_dec_shift' }] : [];
   return answerItem('frac-decimal', level, t('Écris {x} sous forme de fraction.', { x: `<span class="m">${s}</span>` }), `${n}/${d}`, {
-    form: 'fraction', keys: 'frac', traps: revTraps, solution, key: `rev:${s}`,
+    form: 'fraction', keys: 'frac', traps: revTraps, solution: dec ? overPowerSolution(s, n, d) : solution, key: `rev:${s}`,
   });
 };
 

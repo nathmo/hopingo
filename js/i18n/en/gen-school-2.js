@@ -293,4 +293,7 @@ export default {
   "plus que": "more than",
   "Simplifie {f} jusqu'à ce qu'elle soit irréductible.": "Simplify {f} until it is in lowest terms.",
   "÷ {k} en haut et en bas : {f}.": "÷ {k} top and bottom: {f}.",
+  "{s} : {k} chiffre(s) après la virgule, donc sur {p} ({s} × {p} = {top}).": "{s}: {k} digit(s) after the comma, so over {p} ({s} × {p} = {top}).",
+  "On simplifie par {g}.": "Simplify by {g}.",
+  "Écris {x} sous forme de fraction irréductible.": "Write {x} as a fraction in lowest terms.",
 };

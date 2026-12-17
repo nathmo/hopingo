@@ -252,13 +252,13 @@ const FRACTIONS = [
     },
   },
   {
-    id: 'frac-decimal', unit: 'fractions', year: 7, prereqs: ['frac-read'], icon: '0,5',
+    id: 'frac-decimal', unit: 'fractions', year: 7, prereqs: ['frac-read', 'dec-mul10'], icon: '0,5',
     title: 'Fractions et décimaux',
-    desc: 'Les fractions repères : 1/2 = 0,5 ; 1/4 = 0,25 ; 3/4 = 0,75…',
+    desc: 'Les fractions repères : 1/2 = 0,5 ; 1/4 = 0,25 ; 3/4 = 0,75… et 0,375 = 375/1000 = 3/8.',
     intro: {
       anim: { id: 'grid100', cells: 25, n: 1, d: 4 },
-      rule: 'La barre de fraction veut dire « divisé par ».<br><b>1/4</b>, c\'est 1 ÷ 4 = <b>0,25</b>.',
-      example: [{ math: '1/2', note: '= 0,5' }, { math: '1/4', note: '= 0,25' }, { math: '3/4', note: '= 0,75' }],
+      rule: 'La barre de fraction veut dire « divisé par ».<br><b>1/4</b>, c\'est 1 ÷ 4 = <b>0,25</b>.<br>Dans l\'autre sens, on compte les chiffres après la virgule : 0,375 en a 3, c\'est 375 <b>millièmes</b>. On multiplie par 1 000 en haut et en bas : <b>0,375 = 375/1000</b>, puis on simplifie : 3/8.',
+      example: [{ math: '1/4', note: '= 0,25' }, { math: '3/4', note: '= 0,75' }, { math: '375/1000', note: '= 0,375 (3 chiffres → sur 1 000) = 3/8' }],
     },
   },
   {
